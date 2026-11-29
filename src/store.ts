@@ -879,6 +879,11 @@ export interface ClockView {
   black?: number;
   /** Side whose clock is counting down right now. */
   running?: 'white' | 'black';
+  /**
+   * Seconds the side to move has spent on this move so far. Only where it is
+   * known when the last move was played; never a count from when the page opened.
+   */
+  thinking?: number;
 }
 
 /** Clocks as of ply `shown`. At the live edge the side to move ticks in real time. */
@@ -895,12 +900,14 @@ export const clocksAt = (g: GameData, shown: number, ticking: boolean, delaySec:
   const sideToMove: 'white' | 'black' = (shown % 2 === 0) === whiteStarts ? 'white' : 'black';
   if (!ticking || shown === 0) return { white, black };
   const last = g.plies[shown - 1];
+  let thinking: number | undefined;
   if (last.seenAt > 0) {
     const elapsed = Math.max(0, (Date.now() - delaySec * 1000 - last.seenAt) / 1000);
     if (sideToMove === 'white' && white !== undefined) white = Math.max(0, white - elapsed);
     if (sideToMove === 'black' && black !== undefined) black = Math.max(0, black - elapsed);
+    thinking = elapsed;
   }
-  return { white, black, running: sideToMove };
+  return { white, black, running: sideToMove, thinking };
 };
 
 export interface MatchScore {

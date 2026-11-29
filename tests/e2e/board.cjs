@@ -32,10 +32,10 @@ const pgn = (round, id, sans, result, opts = {}) => {
       return `${i % 2 === 0 ? `${i / 2 + 1}.` : `${(i - 1) / 2 + 1}...`} ${san} { [%clk ${clock(clocks[i % 2])}] }`;
     })
     .join(' ');
-  const w = opts.gukeshWhite ? ['Gukesh D', '46616543'] : ['Sindarov, Javokhir', '14205483'];
-  const b = opts.gukeshWhite ? ['Sindarov, Javokhir', '14205483'] : ['Gukesh D', '46616543'];
+  const w = opts.gukeshWhite ? ['Gukesh D', '46616543', '2710'] : ['Sindarov, Javokhir', '14205483', '2782'];
+  const b = opts.gukeshWhite ? ['Sindarov, Javokhir', '14205483', '2782'] : ['Gukesh D', '46616543', '2710'];
   const fen = opts.fen ? `[SetUp "1"]\n[FEN "${opts.fen}"]\n` : '';
-  return `[Event "Test"]\n[Round "${round}.1"]\n[White "${w[0]}"]\n[Black "${b[0]}"]\n[Result "${result}"]\n[WhiteFideId "${w[1]}"]\n[BlackFideId "${b[1]}"]\n[TimeControl "${TAG}"]\n${fen}[Variant "Standard"]\n[GameURL "https://lichess.org/broadcast/t/r/r${round}/${id}"]\n\n${body} ${result}\n\n\n`;
+  return `[Event "Test"]\n[Round "${round}.1"]\n[White "${w[0]}"]\n[Black "${b[0]}"]\n[Result "${result}"]\n[WhiteFideId "${w[1]}"]\n[BlackFideId "${b[1]}"]\n[WhiteElo "${w[2]}"]\n[BlackElo "${b[2]}"]\n[TimeControl "${TAG}"]\n${fen}[Variant "Standard"]\n[GameURL "https://lichess.org/broadcast/t/r/r${round}/${id}"]\n\n${body} ${result}\n\n\n`;
 };
 
 (async () => {
@@ -70,7 +70,8 @@ const pgn = (round, id, sans, result, opts = {}) => {
       if (u.pathname.endsWith('rrrrrrr3.pgn')) return text(g3());
       if (u.pathname.endsWith('rrrrrrr2.pgn')) return text(g2);
       if (u.pathname.endsWith('rrrrrrr1.pgn')) return text(g1);
-      if (u.pathname.startsWith('/api/broadcast/-/-/')) return json({ round: {}, games: [] });
+      // `thinkTime`: how long the player to move has been thinking, as Lichess reports it for the live game
+      if (u.pathname.startsWith('/api/broadcast/-/-/')) return json({ round: {}, games: opts.thinkTime === undefined ? [] : [{ id: 'game0003', thinkTime: opts.thinkTime, players: [] }] });
       return route.fulfill({ status: 404, headers: cors, body: '{}' });
     });
     // A plain page in place of the video, where a check clicks in it: the frame takes the keyboard like the real one, and nothing plays.
@@ -864,6 +865,80 @@ const pgn = (round, id, sans, result, opts = {}) => {
     });
     check(`five engine lines beside the board at ${side} px still leave the moves four rows or more`, five.side === side && five.list >= 140 && five.rowsWhole && five.lastMoveInView && five.video >= 120 && five.overflowX <= 0, JSON.stringify(five));
     check(`each of the five is one row, with the whole line as its tooltip, and their number is chosen in the card’s head (${side} px)`, five.rowHeights.every(h => h <= 44) && five.wholeLineOnHover && five.pickInHead, JSON.stringify(five));
+    await ctx.close();
+  }
+
+  // ---- 6g. beside the clock of the player to move: the time spent on this move, counting up
+  {
+    const seconds = text => text.trim().split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+    const bars = page =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.board-col .player-bar')].map(bar => {
+          const r = el => el.getBoundingClientRect();
+          const think = bar.querySelector('.thinking');
+          const clock = bar.querySelector('.clock');
+          return {
+            name: bar.querySelector('.name').textContent,
+            running: clock.classList.contains('running'),
+            clock: clock.textContent.trim(),
+            thinking: think ? think.querySelector('.thinking-time').textContent : null,
+            word: think ? think.querySelector('.thinking-label').textContent : null,
+            wordShown: think ? r(think.querySelector('.thinking-label')).width > 2 : null,
+            // the word is in the page for a screen reader, cut down to nothing for the eye
+            wordClipped: think ? getComputedStyle(think.querySelector('.thinking-label')).clipPath === 'inset(50%)' && r(think.querySelector('.thinking-label')).height <= 2 : null,
+            title: think ? think.title : null,
+            besideClock: think ? r(think).right <= r(clock).left && r(clock).left - r(think).right <= 16 && Math.abs(r(think).top + r(think).height / 2 - (r(clock).top + r(clock).height / 2)) <= 6 : null,
+            clearOfName: think ? r(bar.querySelector('.player-meta')).right <= r(think).left : null,
+          };
+        }),
+      );
+    // without the time of the last move nothing is counted: a count from when the page opened would be wrong
+    {
+      const { ctx, page } = await open();
+      await page.waitForTimeout(1500);
+      check('where it is not known when the last move was played, no thinking time is shown', (await page.locator('.player-bar .thinking').count()) === 0);
+      await ctx.close();
+    }
+    const { ctx, page, errors, world } = await open({ thinkTime: 95 });
+    await page.waitForSelector('.player-bar .thinking', { timeout: 10000 });
+    const first = await bars(page);
+    const mover = first.find(b => b.running);
+    const other = first.find(b => !b.running);
+    check('the player to move has the time spent on this move beside the clock, and the other player has none', first.filter(b => b.thinking !== null).length === 1 && mover && /Sindarov/.test(mover.name) && other.thinking === null && mover.besideClock && mover.clearOfName, JSON.stringify(first));
+    check('it starts from what Lichess says, and is the time alone: what it is, is in the tooltip and read out, not written', mover && seconds(mover.thinking) >= 95 && seconds(mover.thinking) <= 105 && mover.word === 'düşünüyor' && !mover.wordShown && mover.wordClipped && mover.title === 'Bu hamlede düşündüğü süre', JSON.stringify(mover));
+    await page.waitForTimeout(2300);
+    const later = (await bars(page)).find(b => b.running);
+    check('it counts up while the clock counts down, by the same seconds', seconds(later.thinking) - seconds(mover.thinking) >= 2 && seconds(mover.clock) - seconds(later.clock) >= 2 && Math.abs(seconds(later.thinking) - seconds(mover.thinking) - (seconds(mover.clock) - seconds(later.clock))) <= 1, `${mover.thinking} -> ${later.thinking}, ${mover.clock} -> ${later.clock}`);
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(300);
+    check('it is not shown while an earlier move is on the board', (await page.locator('.player-bar .thinking').count()) === 0);
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(300);
+    check('and is back at the live position, having gone on counting', seconds((await bars(page)).find(b => b.running)?.thinking ?? '0') > seconds(later.thinking));
+    // the player moves: the count ends there, and starts from nothing for the other player
+    world.plies = 11;
+    await page.waitForFunction(() => /Gukesh/.test(document.querySelector('.player-bar.is-running .name')?.textContent ?? ''), null, { timeout: 20000 }).catch(() => {});
+    const next = await bars(page);
+    const nextMover = next.find(b => b.running);
+    check('when the move is played the count starts again for the other player', next.filter(b => b.thinking !== null).length === 1 && nextMover && /Gukesh/.test(nextMover.name) && seconds(nextMover.thinking) <= 5, JSON.stringify(next));
+    // paused: clocks stand still, so nothing counts
+    await page.locator('.pause-btn').click();
+    await page.waitForTimeout(400);
+    const pausedCount = await page.locator('.player-bar .thinking').count();
+    check('nothing is counted while the viewer has the game paused', pausedCount === 0, String(pausedCount));
+    check('no page errors with the thinking time', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open({ device: 'iPhone 14', thinkTime: 754 });
+    await page.waitForSelector('.player-bar .thinking', { timeout: 10000 });
+    const phone = await page.evaluate(() => {
+      const r = el => el.getBoundingClientRect();
+      const bar = document.querySelector('.player-bar.is-running');
+      const think = bar.querySelector('.thinking');
+      return { time: think.querySelector('.thinking-time').textContent, wordWidth: Math.round(r(think.querySelector('.thinking-label')).width), word: think.querySelector('.thinking-label').textContent, besideClock: r(think).right <= r(bar.querySelector('.clock')).left, clearOfName: r(bar.querySelector('.player-meta')).right <= r(think).left, nameWhole: bar.querySelector('.name').scrollWidth <= bar.querySelector('.name').clientWidth, name: bar.querySelector('.name').textContent, rating: !!bar.querySelector('.rating')?.offsetParent, otherRating: !!document.querySelector('.player-bar:not(.is-running) .rating')?.offsetParent, barRight: Math.round(r(bar).right), overflow: document.documentElement.scrollWidth - innerWidth };
+    });
+    check('on a phone too the time stands alone beside the clock, the rating steps aside so the name stays whole, and nothing runs off the screen', /^12:3\d$/.test(phone.time) && phone.wordWidth <= 1 && phone.word === 'düşünüyor' && phone.besideClock && phone.clearOfName && phone.nameWhole && phone.name === 'Javokhir Sindarov' && !phone.rating && phone.otherRating && phone.overflow <= 0, JSON.stringify(phone));
     await ctx.close();
   }
 

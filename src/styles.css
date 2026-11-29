@@ -3477,6 +3477,22 @@ body {
   color: var(--text);
 }
 
+/* Beside the clock that is running: how long this player has been on the move, counting up. The time alone. */
+.thinking {
+  flex: none;
+  white-space: nowrap;
+}
+
+.thinking-time {
+  /* as wide as the longest it usually gets, so the name beside it does not shift every second */
+  min-width: 2.6em;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
 .clock-white.running,
 .clock-black.running {
   background: var(--black-piece);
@@ -4426,6 +4442,18 @@ body {
     min-width: 92px;
     font-size: 18px;
     padding: 5px 8px;
+  }
+
+  /* On a phone the bar has no room for everything: while the count is shown the rating steps aside, so the name stays whole. */
+  .player-bar.has-thinking .rating {
+    display: none;
+  }
+
+  .thinking-time {
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
   }
 
   .eval-strip {
