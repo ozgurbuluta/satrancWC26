@@ -42,7 +42,9 @@ height set by hand being remembered, and the match as a scoreboard (a row
 for each player, a tile for each game, nothing said of a result the viewer
 has not reached), and the time the player to move has spent on this move
 (only for that player, only where its start is known, never while paused or
-on an earlier move): 357 tests.
+on an earlier move), and a move that reaches the page late (in a background
+tab, just after coming back, or found by the slow poll: its clock runs from
+when it was played): 365 tests.
 Also in CI: the secret check over the whole history, the type check, and
 builds for `/` and `/satranc/`.
 
@@ -201,7 +203,7 @@ and for tapping moves on the board.
 ## The model estimate (issues 4 and 13)
 
 Run on 26 November 2026 in headless Chromium against the preview build, in
-`tests/e2e/board.cjs` (166 of 166 checks), against a simulated match in
+`tests/e2e/board.cjs` (171 of 171 checks), against a simulated match in
 which Sindarov is to play move 6 of a Ruy Lopez.
 
 | Model estimate, under the board | Result |
@@ -305,6 +307,15 @@ stretched flex item, which is the part that differs between browsers.
 | The game paused by the viewer | nothing is counted |
 | No word from Lichess about a move played before the page opened | nothing is shown: a count from when the page opened would be wrong |
 | Phone (think time 12:34) | the time beside the clock; the rating steps aside in that bar, so "Javokhir Sindarov" stays whole; no sideways scrolling |
+
+| A move played while the tab was in the background | Result |
+|---|---|
+| Özgür's report, 29 November | "when the move changed when I was on a different tab, the clock was not updated, I needed to refresh the page" |
+| The cause | a move's clock runs from the moment the page saw it. A browser holds back a background tab's network and timers, so the page saw the move only on the return, and ran the clock from there |
+| Before the fix, in the check | the tab in the background, a move played 40 s before the return: back in front, the clock of the player to move had lost 2 s |
+| After the fix | it has lost 42 s, and the thinking time beside it says 0:41, with no refresh. The page asks Lichess how long ago the move was played whenever a move arrives in a background tab, within 20 s of coming back, or by the slow poll instead of the push stream, and once on every return |
+| Away and back with no move in between | the count has gone on by the time away |
+| A move handed over by the stream to a page in front | as before: the moment it arrives is the moment, and nothing is asked |
 
 Looked at by eye in screenshots at 1024, 1280, 1440, 1600 and 1728 px and
 on a 390 px phone. Not covered: real Safari (the board's shape there rests
