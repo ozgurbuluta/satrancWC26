@@ -40,7 +40,9 @@ the settings tab as one block for each setting, the page asking for the
 keyboard back from a frame on a press, the video's automatic height, the
 height set by hand being remembered, and the match as a scoreboard (a row
 for each player, a tile for each game, nothing said of a result the viewer
-has not reached): 350 tests.
+has not reached), and the time the player to move has spent on this move
+(only for that player, only where its start is known, never while paused or
+on an earlier move): 357 tests.
 Also in CI: the secret check over the whole history, the type check, and
 builds for `/` and `/satranc/`.
 
@@ -199,7 +201,7 @@ and for tapping moves on the board.
 ## The model estimate (issues 4 and 13)
 
 Run on 26 November 2026 in headless Chromium against the preview build, in
-`tests/e2e/board.cjs` (156 of 156 checks), against a simulated match in
+`tests/e2e/board.cjs` (166 of 166 checks), against a simulated match in
 which Sindarov is to play move 6 of a Ruy Lopez.
 
 | Model estimate, under the board | Result |
@@ -292,6 +294,17 @@ stretched flex item, which is the part that differs between browsers.
 | Five engine lines in Özgür's window (1803 × 919), right side 320, 432 and 631 px wide | each line is one row of 39 px with the whole line as its tooltip, the engine card 251 px; the video 180, 234 and 234 px high; the list of moves 278, 224 and 224 px. With lines of two rows, as on the live site that day, the card alone took about 440 px and the moves had no row or two |
 | The number of lines | chosen in the card's head beside the switch; it has no row of its own |
 | Phone | no bar |
+
+| The thinking time beside the clock | Result |
+|---|---|
+| The player to move | has "düşünüyor" and the time spent on this move beside the running clock, clear of the name; the other player has none |
+| Where it starts | from what Lichess reports for the last move (95 s in the check: shown as 1:35 to 1:45), or from the moment the move was seen arriving |
+| Over two seconds | it goes up by what the clock goes down |
+| An earlier move on the board | not shown; back at the live position it has gone on counting |
+| The move is played | the count ends there and starts from 0:00 for the other player |
+| The game paused by the viewer | nothing is counted |
+| No word from Lichess about a move played before the page opened | nothing is shown: a count from when the page opened would be wrong |
+| Phone (think time 12:34) | the time alone beside the clock, the word still read out; the rating steps aside in that bar, so "Javokhir Sindarov" stays whole; no sideways scrolling |
 
 Looked at by eye in screenshots at 1024, 1280, 1440, 1600 and 1728 px and
 on a 390 px phone. Not covered: real Safari (the board's shape there rests

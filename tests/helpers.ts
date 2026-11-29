@@ -32,6 +32,8 @@ export const world = {
   tournamentPgn: '',
   /** Seconds the side to move has been thinking, as the round JSON would report. */
   thinkTime: undefined as number | undefined,
+  /** The game that think time is reported for. */
+  thinkGameId: 'unused',
   /** Feed callbacks by round id, captured when the store opens a round. */
   feeds: new Map<string, (pgn: string) => void>(),
   opened: [] as string[],
@@ -43,6 +45,7 @@ export const resetWorld = () => {
   world.defaultRoundId = undefined;
   world.tournamentPgn = '';
   world.thinkTime = undefined;
+  world.thinkGameId = 'unused';
   world.feeds.clear();
   world.opened = [];
   world.closed = [];
@@ -110,7 +113,7 @@ export const loadStore = async () => {
       defaultRoundId: world.defaultRoundId,
     }),
     getTournamentPgn: async () => world.tournamentPgn,
-    getRoundJson: async () => ({ round: {}, games: world.thinkTime === undefined ? [] : [{ id: 'unused', thinkTime: world.thinkTime }] }),
+    getRoundJson: async () => ({ round: {}, games: world.thinkTime === undefined ? [] : [{ id: world.thinkGameId, thinkTime: world.thinkTime }] }),
     getRoundPgn: async () => '',
     followRound: (roundId: string, onPgn: (pgn: string) => void, onStatus: (s: string) => void) => {
       world.feeds.set(roundId, onPgn);

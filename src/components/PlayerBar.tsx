@@ -1,4 +1,4 @@
-import { useNow } from '../hooks';
+import { useNow, useT } from '../hooks';
 import { displayName, fedFlag, formatClock } from '../lib/format';
 import type { GameData, PlayerInfo } from '../lib/pgn';
 import { clocksAt, useStore } from '../store';
@@ -18,6 +18,7 @@ interface Props {
 }
 
 export function PlayerBar({ game, color, player, shown, atLiveEdge, captured, lead }: Props) {
+  const t = useT();
   const resultVisible = useStore(s => s.resultVisible);
   const delaySec = useStore(s => s.settings.delaySec);
   const fedFromFeed = useStore(s => (player.fideId ? s.feds[player.fideId] : undefined));
@@ -29,6 +30,8 @@ export function PlayerBar({ game, color, player, shown, atLiveEdge, captured, le
   const clocks = clocksAt(game, shown, ticking, delaySec);
   const seconds = clocks[color];
   const running = clocks.running === color;
+  // how long this player has been on the move, counting up: only beside the clock that is running
+  const thinking = running ? clocks.thinking : undefined;
   const low = seconds !== undefined && seconds < 300;
 
   let outcome = '';
@@ -39,7 +42,7 @@ export function PlayerBar({ game, color, player, shown, atLiveEdge, captured, le
   }
 
   return (
-    <div className={`player-bar ${running ? 'is-running' : ''}`}>
+    <div className={`player-bar ${running ? 'is-running' : ''} ${thinking !== undefined ? 'has-thinking' : ''}`}>
       <div className="avatar" aria-hidden="true">
         {fedFlag(fed) || <span>{displayName(player).charAt(0)}</span>}
       </div>
@@ -59,6 +62,12 @@ export function PlayerBar({ game, color, player, shown, atLiveEdge, captured, le
         </div>
       </div>
       {outcome && <div className={`outcome outcome-${outcome === '1' ? 'win' : outcome === '0' ? 'loss' : 'draw'}`}>{outcome}</div>}
+      {thinking !== undefined && (
+        <div className="thinking" title={t.thinkingOnMove}>
+          <span className="thinking-label">{t.thinkingNow}</span>
+          <span className="thinking-time">{formatClock(thinking)}</span>
+        </div>
+      )}
       <div className={`clock ${running ? 'running' : ''} ${low ? 'low' : ''} clock-${color}`}>
         <span className="clock-icon" aria-hidden="true" />
         {formatClock(seconds)}
