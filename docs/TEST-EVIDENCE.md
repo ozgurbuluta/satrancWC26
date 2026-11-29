@@ -297,14 +297,14 @@ stretched flex item, which is the part that differs between browsers.
 
 | The thinking time beside the clock | Result |
 |---|---|
-| The player to move | has "düşünüyor" and the time spent on this move beside the running clock, clear of the name; the other player has none |
+| The player to move | has the time spent on this move beside the running clock, clear of the name: the time alone, with no word written before it (Özgür: "düşünüyor yazmasın, süre gözükse yeter"); what it is, is in the tooltip and read out by a screen reader. The other player has none |
 | Where it starts | from what Lichess reports for the last move (95 s in the check: shown as 1:35 to 1:45), or from the moment the move was seen arriving |
 | Over two seconds | it goes up by what the clock goes down |
 | An earlier move on the board | not shown; back at the live position it has gone on counting |
 | The move is played | the count ends there and starts from 0:00 for the other player |
 | The game paused by the viewer | nothing is counted |
 | No word from Lichess about a move played before the page opened | nothing is shown: a count from when the page opened would be wrong |
-| Phone (think time 12:34) | the time alone beside the clock, the word still read out; the rating steps aside in that bar, so "Javokhir Sindarov" stays whole; no sideways scrolling |
+| Phone (think time 12:34) | the time beside the clock; the rating steps aside in that bar, so "Javokhir Sindarov" stays whole; no sideways scrolling |
 
 Looked at by eye in screenshots at 1024, 1280, 1440, 1600 and 1728 px and
 on a 390 px phone. Not covered: real Safari (the board's shape there rests

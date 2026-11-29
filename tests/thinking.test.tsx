@@ -95,7 +95,9 @@ describe('the thinking time in the player bar', () => {
     expect(clocks()[1]).toBe(before[1]); // the other clock stands still
     expect(clocks()[0]).not.toBe(before[0]);
     const bar = host.querySelector('.player-bar.is-running')!;
+    // the time alone is written; the word is there for a screen reader only
     expect(bar.querySelector('.thinking-label')!.textContent).toBe('düşünüyor');
+    expect(bar.querySelector('.thinking-label')!.className).toContain('visually-hidden');
     expect(bar.querySelector('.thinking')!.getAttribute('title')).toBe('Bu hamlede düşündüğü süre');
     // it stands just before the clock
     expect(bar.querySelector('.thinking')!.nextElementSibling!.className).toMatch(/^clock /);

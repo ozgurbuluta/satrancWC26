@@ -884,6 +884,8 @@ const pgn = (round, id, sans, result, opts = {}) => {
             thinking: think ? think.querySelector('.thinking-time').textContent : null,
             word: think ? think.querySelector('.thinking-label').textContent : null,
             wordShown: think ? r(think.querySelector('.thinking-label')).width > 2 : null,
+            // the word is in the page for a screen reader, cut down to nothing for the eye
+            wordClipped: think ? getComputedStyle(think.querySelector('.thinking-label')).clipPath === 'inset(50%)' && r(think.querySelector('.thinking-label')).height <= 2 : null,
             title: think ? think.title : null,
             besideClock: think ? r(think).right <= r(clock).left && r(clock).left - r(think).right <= 16 && Math.abs(r(think).top + r(think).height / 2 - (r(clock).top + r(clock).height / 2)) <= 6 : null,
             clearOfName: think ? r(bar.querySelector('.player-meta')).right <= r(think).left : null,
@@ -903,7 +905,7 @@ const pgn = (round, id, sans, result, opts = {}) => {
     const mover = first.find(b => b.running);
     const other = first.find(b => !b.running);
     check('the player to move has the time spent on this move beside the clock, and the other player has none', first.filter(b => b.thinking !== null).length === 1 && mover && /Sindarov/.test(mover.name) && other.thinking === null && mover.besideClock && mover.clearOfName, JSON.stringify(first));
-    check('it starts from what Lichess says, with a word before it and what it is as its tooltip', mover && seconds(mover.thinking) >= 95 && seconds(mover.thinking) <= 105 && mover.word === 'düşünüyor' && mover.wordShown && mover.title === 'Bu hamlede düşündüğü süre', JSON.stringify(mover));
+    check('it starts from what Lichess says, and is the time alone: what it is, is in the tooltip and read out, not written', mover && seconds(mover.thinking) >= 95 && seconds(mover.thinking) <= 105 && mover.word === 'düşünüyor' && !mover.wordShown && mover.wordClipped && mover.title === 'Bu hamlede düşündüğü süre', JSON.stringify(mover));
     await page.waitForTimeout(2300);
     const later = (await bars(page)).find(b => b.running);
     check('it counts up while the clock counts down, by the same seconds', seconds(later.thinking) - seconds(mover.thinking) >= 2 && seconds(mover.clock) - seconds(later.clock) >= 2 && Math.abs(seconds(later.thinking) - seconds(mover.thinking) - (seconds(mover.clock) - seconds(later.clock))) <= 1, `${mover.thinking} -> ${later.thinking}, ${mover.clock} -> ${later.clock}`);
@@ -936,7 +938,7 @@ const pgn = (round, id, sans, result, opts = {}) => {
       const think = bar.querySelector('.thinking');
       return { time: think.querySelector('.thinking-time').textContent, wordWidth: Math.round(r(think.querySelector('.thinking-label')).width), word: think.querySelector('.thinking-label').textContent, besideClock: r(think).right <= r(bar.querySelector('.clock')).left, clearOfName: r(bar.querySelector('.player-meta')).right <= r(think).left, nameWhole: bar.querySelector('.name').scrollWidth <= bar.querySelector('.name').clientWidth, name: bar.querySelector('.name').textContent, rating: !!bar.querySelector('.rating')?.offsetParent, otherRating: !!document.querySelector('.player-bar:not(.is-running) .rating')?.offsetParent, barRight: Math.round(r(bar).right), overflow: document.documentElement.scrollWidth - innerWidth };
     });
-    check('on a phone the time alone stands beside the clock, the rating steps aside so the name stays whole, and nothing runs off the screen', /^12:3\d$/.test(phone.time) && phone.wordWidth <= 1 && phone.word === 'düşünüyor' && phone.besideClock && phone.clearOfName && phone.nameWhole && phone.name === 'Javokhir Sindarov' && !phone.rating && phone.otherRating && phone.overflow <= 0, JSON.stringify(phone));
+    check('on a phone too the time stands alone beside the clock, the rating steps aside so the name stays whole, and nothing runs off the screen', /^12:3\d$/.test(phone.time) && phone.wordWidth <= 1 && phone.word === 'düşünüyor' && phone.besideClock && phone.clearOfName && phone.nameWhole && phone.name === 'Javokhir Sindarov' && !phone.rating && phone.otherRating && phone.overflow <= 0, JSON.stringify(phone));
     await ctx.close();
   }
 

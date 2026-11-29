@@ -64,7 +64,8 @@ export function PlayerBar({ game, color, player, shown, atLiveEdge, captured, le
       {outcome && <div className={`outcome outcome-${outcome === '1' ? 'win' : outcome === '0' ? 'loss' : 'draw'}`}>{outcome}</div>}
       {thinking !== undefined && (
         <div className="thinking" title={t.thinkingOnMove}>
-          <span className="thinking-label">{t.thinkingNow}</span>
+          {/* the time alone is shown; what it is, is said to a screen reader and in the tooltip */}
+          <span className="thinking-label visually-hidden">{t.thinkingNow}</span>
           <span className="thinking-time">{formatClock(thinking)}</span>
         </div>
       )}
