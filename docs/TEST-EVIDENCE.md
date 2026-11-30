@@ -44,7 +44,8 @@ has not reached), and the time the player to move has spent on this move
 (only for that player, only where its start is known, never while paused or
 on an earlier move), and a move that reaches the page late (in a background
 tab, just after coming back, or found by the slow poll: its clock runs from
-when it was played): 365 tests.
+when it was played), and the left column's closed state being remembered:
+366 tests.
 Also in CI: the secret check over the whole history, the type check, and
 builds for `/` and `/satranc/`.
 
@@ -203,7 +204,7 @@ and for tapping moves on the board.
 ## The model estimate (issues 4 and 13)
 
 Run on 26 November 2026 in headless Chromium against the preview build, in
-`tests/e2e/board.cjs` (171 of 171 checks), against a simulated match in
+`tests/e2e/board.cjs` (185 of 185 checks), against a simulated match in
 which Sindarov is to play move 6 of a Ruy Lopez.
 
 | Model estimate, under the board | Result |
@@ -289,13 +290,25 @@ stretched flex item, which is the part that differs between browsers.
 | While the engine thinks | the video keeps its height. A first attempt let the video give way to whatever the engine card needed at the moment: it changed size as the lines changed, and a click on it could miss. The height is now worked out from the column and the settings only |
 | The bar under the video, dragged up 100 px | the video 100 px lower, the moves 100 px taller |
 | Dragged all the way up | the video stops at 120 px; the engine's lines are still whole |
-| Dragged all the way down | the video stops at the 360 px its width allows; the moves keep a strip |
+| Dragged all the way down | the video goes to the 360 px its width allows; the panel under it keeps at least 110 px and its rows of moves, and scrolls as a whole where they do not all fit |
 | After a reload, and under another tab | the chosen height is kept |
 | A double click on the bar | back to automatic |
 | A column with room for both (1728 × 1000) | the video at its full size, as before |
 | Five engine lines in Özgür's window (1803 × 919), right side 320, 432 and 631 px wide | each line is one row of 39 px with the whole line as its tooltip, the engine card 251 px; the video 180, 234 and 234 px high; the list of moves 278, 224 and 224 px. With lines of two rows, as on the live site that day, the card alone took about 440 px and the moves had no row or two |
 | The number of lines | chosen in the card's head beside the switch; it has no row of its own |
 | Phone | no bar |
+
+| A smaller window (1536 × 800, right side 661 px, five engine lines) | Result |
+|---|---|
+| Özgür's report, 30 November | "in smaller screens the video is sooo small … already there are a lot of empty space in the video section, so don't know why it doesnt get bigger", and "I should be able to even close the leftest section" |
+| As it was | the video 498 × 280 px in a column 661 px wide: 163 px of empty room beside it. The bar stopped there, because it only gave the video what the list of moves could spare |
+| The bar, dragged down now | the video 661 × 372 px: the whole width of the column. The panel under it keeps a strip (217 px here) and scrolls inside itself; scrolled to its end it shows the newest move |
+| The left column | a small tab beside it closes it. The board has its room; Tahmin is a tab again, with the win chance and then guessing; the move times are under Grafik; Stockfish stays the engine and the moves |
+| With it closed, the right side dragged wider and the bar down | the right side 1008 px, the video 852 × 479 px, the board 480 px and never under it |
+| After a reload | the column still closed, the video as large |
+| Opened again from the keyboard | the column is back and the keyboard is on its button |
+| A window with no left column of its own (1100 px) | no such button, and a saved choice changes nothing: the win chance still leads the first tab |
+| 1280 × 720, left closed, both bars dragged | the video 709 × 399 px (356 × 200 by default) |
 
 | The thinking time beside the clock | Result |
 |---|---|

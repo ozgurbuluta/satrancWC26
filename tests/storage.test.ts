@@ -101,6 +101,15 @@ describe('when storage works', () => {
     expect((await loadStore()).useStore.getState().settings.videoHeight).toBe(0);
   });
 
+  it('remembers that the left column was closed, and starts with it open', async () => {
+    const { loadStore } = await import('./helpers');
+    const first = await loadStore();
+    expect(first.useStore.getState().settings.leftHidden).toBe(false);
+    first.useStore.getState().setSetting('leftHidden', true);
+    expect(JSON.parse(localStorage.getItem('wcc26:settings')!).leftHidden).toBe(true);
+    expect((await loadStore()).useStore.getState().settings.leftHidden).toBe(true);
+  });
+
   it('remembers the statistics choice for the next visit', async () => {
     const first = await import('../src/lib/analytics');
     expect(first.setOptedOut(true).persisted).toBe(true);

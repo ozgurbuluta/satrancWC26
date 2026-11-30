@@ -329,7 +329,8 @@ const pgn = (round, id, sans, result, opts = {}) => {
       };
     });
     check('the first tab is the engine with the moves under it, as a table of number, White and Black', firstTab.engineFirst && firstTab.display === 'grid' && firstTab.columns === 3 && firstTab.moves === 10 && firstTab.rows === 5 && !firstTab.winChanceInTab, JSON.stringify(firstTab));
-    const leftCards = await page.evaluate(() => [...document.querySelectorAll('.left-col > *')].map(el => (el.classList.contains('win-chance') ? 'win' : el.classList.contains('predict-card') ? 'guess' : el.classList.contains('time-panel') || el.querySelector('.time-panel, .time-chart') ? 'time' : el.className)));
+    // the small tab that closes the column is a control in its gutter, not one of its cards
+    const leftCards = await page.evaluate(() => [...document.querySelectorAll('.left-col > *:not(.left-toggle)')].map(el => (el.classList.contains('win-chance') ? 'win' : el.classList.contains('predict-card') ? 'guess' : el.classList.contains('time-panel') || el.querySelector('.time-panel, .time-chart') ? 'time' : el.className)));
     check('beside the board: win chance, guessing where the engine was, then time per move', leftCards.join(',') === 'win,guess,time' && (await page.locator('.left-col .engine-card').count()) === 0, leftCards.join(','));
 
     // the site's own estimate, on the main page under the board, whatever tab is open
@@ -776,6 +777,10 @@ const pgn = (round, id, sans, result, opts = {}) => {
           list: Math.round(list.height),
           lastMoveInView: lastRow.bottom <= list.bottom + 1 && list.bottom <= innerHeight,
           panelBottom: Math.round(box('.tab-body').bottom),
+          body: Math.round(document.querySelector('.side-col .tab-body').clientHeight),
+          // the panel under the video scrolls as a whole when its parts do not fit: nothing is cut off
+          bodyScrolls: getComputedStyle(document.querySelector('.side-col .tab-body')).overflowY === 'auto',
+          hidden: document.querySelector('.side-col .tab-body').scrollHeight - document.querySelector('.side-col .tab-body').clientHeight,
           saved: JSON.parse(localStorage.getItem('wcc26:settings') || '{}').videoHeight ?? 0,
           overflowX: document.documentElement.scrollWidth - innerWidth,
         };
@@ -806,7 +811,7 @@ const pgn = (round, id, sans, result, opts = {}) => {
     check('the video stops at a small size, and the engine’s lines are still whole', top.video === 120 && top.engineWhole && top.overflowX <= 0, JSON.stringify(top));
     await dragBar(800);
     const down = await shape();
-    check('dragged down, the video stops at the height its width allows, and the moves keep a strip', down.video === 360 && down.list >= 64 && down.lastMoveInView, JSON.stringify(down));
+    check('dragged down, the video goes all the way to the height its width allows, and the panel under it keeps its rows of moves', down.video === 360 && down.body >= 110 && down.list >= 64 && down.bodyScrolls && down.overflowX <= 0, JSON.stringify(down));
     await dragBar(-60);
     const chosen = await shape();
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -866,6 +871,117 @@ const pgn = (round, id, sans, result, opts = {}) => {
     });
     check(`five engine lines beside the board at ${side} px still leave the moves four rows or more`, five.side === side && five.list >= 140 && five.rowsWhole && five.lastMoveInView && five.video >= 120 && five.overflowX <= 0, JSON.stringify(five));
     check(`each of the five is one row, with the whole line as its tooltip, and their number is chosen in the card’s head (${side} px)`, five.rowHeights.every(h => h <= 44) && five.wholeLineOnHover && five.pickInHead, JSON.stringify(five));
+    await ctx.close();
+  }
+
+  // ---- 6i. a smaller window (Özgür, 30 November): the video as large as he wants it, and the left column closed
+  {
+    const { ctx, page, errors } = await open({ viewport: { width: 1536, height: 800 }, blankVideo: true });
+    // as he had it: the right side wide, five engine lines, the video dragged to where the bar used to stop
+    await page.evaluate(() => localStorage.setItem('wcc26:settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('wcc26:settings') || '{}'), sideWidth: 661, engineLines: 5, videoHeight: 280 })));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('button.move');
+    await page.waitForFunction(() => document.querySelectorAll('.side-col .pv-list li').length === 5, null, { timeout: 60000 });
+    await page.waitForTimeout(600);
+    const shape = () =>
+      page.evaluate(() => {
+        const box = sel => document.querySelector(sel)?.getBoundingClientRect();
+        const round = x => (x === undefined ? 0 : Math.round(x));
+        const frame = box('.player .player-frame');
+        const side = box('.side-col');
+        const body = document.querySelector('.side-col .tab-body');
+        const settings = JSON.parse(localStorage.getItem('wcc26:settings') || '{}');
+        return {
+          left: round(box('.left-col')?.width),
+          board: round(box('.board-col cg-board').width),
+          side: round(side.width),
+          video: [round(frame.width), round(frame.height)],
+          beside: round(side.width - frame.width),
+          body: body.clientHeight,
+          hidden: body.scrollHeight - body.clientHeight,
+          list: round(box('.side-col .move-list')?.height),
+          tabs: [...document.querySelectorAll('.tabs button')].map(b => b.textContent.trim()).join(','),
+          toggle: [...document.querySelectorAll('.left-toggle')].map(b => `${b.getAttribute('aria-label')}:${b.getAttribute('aria-expanded')}`).join('|'),
+          saved: settings.leftHidden === true,
+          savedHeight: settings.videoHeight,
+          focus: document.activeElement?.className ?? '',
+          columnBottom: round(side.bottom),
+          overflowX: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+    const drag = async (sel, dx, dy) => {
+      const bar = await page.locator(sel).boundingBox();
+      const x = bar.x + bar.width / 2;
+      const y = sel === '.divider' ? bar.y + 200 : bar.y + bar.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 4 });
+      await page.mouse.move(x + dx, y + dy, { steps: 4 });
+      await page.mouse.up();
+      await page.waitForTimeout(350);
+    };
+    const was = await shape();
+    check('as it was: the video lower than its width allows, with empty room on both sides of it', was.side === 661 && was.video[1] === 280 && was.beside > 100 && was.left > 0, JSON.stringify(was));
+    await drag('.hsplit', 0, 400);
+    const full = await shape();
+    check('the bar now goes down until the video fills the width of the column', full.video[0] === full.side && full.video[1] === Math.round((661 * 9) / 16) && full.beside === 0 && full.savedHeight === full.video[1], JSON.stringify(full));
+    check('the panel under it keeps a strip and scrolls inside itself, with rows of moves in it; the column stays in the window', full.body >= 110 && full.hidden > 0 && full.list >= 90 && full.columnBottom <= 800 && full.overflowX <= 0, JSON.stringify(full));
+    // scrolled to its end, the panel shows the newest move
+    const lastSeen = await page.evaluate(() => {
+      const body = document.querySelector('.side-col .tab-body');
+      body.scrollTop = body.scrollHeight;
+      const rows = [...document.querySelectorAll('.side-col .move-list .move')];
+      const last = rows.at(-1).getBoundingClientRect();
+      const b = body.getBoundingClientRect();
+      return last.bottom <= b.bottom + 1 && last.top >= b.top;
+    });
+    check('scrolled to its end, the panel shows the newest move', lastSeen);
+
+    // the left column: a small tab beside it closes it
+    check('the left column has a button that closes it', was.toggle === 'Sol bölümü gizle:true', was.toggle);
+    await page.locator('.left-toggle').click();
+    await page.waitForTimeout(500);
+    const closed = await shape();
+    check('closed, the left column is gone and the board has its room', closed.left === 0 && closed.board >= full.board && closed.side === full.side && closed.overflowX <= 0, JSON.stringify(closed));
+    check('its parts are in the tabs: guessing is a tab again, with the win chance at its head, and the move times are under Grafik', closed.tabs === 'Stockfish,Tahmin,Benzer,Grafik,Maç,Ayarlar', closed.tabs);
+    await page.locator('.tabs button', { hasText: 'Tahmin' }).click();
+    await page.waitForTimeout(400);
+    const guessTab = await page.evaluate(() => [...document.querySelector('.side-col .tab-body').children].map(c => c.className.split(' ').slice(0, 2).join('.')).join(' '));
+    await page.locator('.tabs button', { hasText: 'Grafik' }).click();
+    await page.waitForTimeout(600);
+    const chartsHasTimes = (await page.locator('.side-col .tab-body .time-chart, .side-col .tab-body .time-panel').count()) > 0;
+    await page.locator('.tabs button', { hasText: 'Stockfish' }).click();
+    await page.waitForTimeout(300);
+    const firstTab = await page.evaluate(() => [...document.querySelector('.side-col .tab-body').children].map(c => c.className.split(' ').slice(0, 2).join('.')).join(' '));
+    check('Tahmin is the win chance and then guessing; Stockfish stays the engine and the moves', guessTab === 'card.win-chance predict' && /^card\.engine-card analysis/.test(firstTab) && chartsHasTimes, `${guessTab} | ${firstTab} | times ${chartsHasTimes}`);
+    check('the button that brings it back is at the edge of the page, has the keyboard, and the choice is saved', closed.toggle === 'Sol bölümü göster:false' && /left-toggle closed/.test(closed.focus) && closed.saved, JSON.stringify(closed));
+    // with the column closed the right side can be made wider than before, and the video with it
+    await drag('.divider', -700, 0);
+    await drag('.hsplit', 0, 600);
+    const wide = await shape();
+    check('with it closed the right side can take its width, the board is never under 480 px, and the video is larger still', wide.side > full.side + 250 && wide.board >= 480 && wide.video[0] > full.video[0] && wide.video[1] > full.video[1] && wide.body >= 110 && wide.columnBottom <= 800 && wide.overflowX <= 0, JSON.stringify(wide));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('button.move');
+    await page.waitForTimeout(800);
+    const again = await shape();
+    check('after a reload the column is still closed and the video as large', again.left === 0 && again.video[1] === wide.video[1] && again.side === wide.side, JSON.stringify(again));
+    await page.locator('.left-toggle').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(500);
+    const back = await shape();
+    check('opened again from the keyboard, the column is back, the keyboard is on its button, and the board keeps its 480 px', back.left > 0 && back.tabs === 'Stockfish,Benzer,Grafik,Maç,Ayarlar' && back.board >= 480 && /^left-toggle$/.test(back.focus.trim()) && !back.saved && back.overflowX <= 0, JSON.stringify(back));
+    check('no page errors with the left column and the video', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // a window with no left column of its own has no button for it, and a saved choice changes nothing there
+    const { ctx, page } = await open({ viewport: { width: 1100, height: 800 } });
+    await page.evaluate(() => localStorage.setItem('wcc26:settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('wcc26:settings') || '{}'), leftHidden: true })));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('button.move');
+    await page.waitForTimeout(500);
+    const narrow = await page.evaluate(() => ({ toggles: document.querySelectorAll('.left-toggle').length, tabs: [...document.querySelectorAll('.tabs button')].map(b => b.textContent.trim()).join(','), first: [...document.querySelector('.side-col .tab-body').children].map(c => c.className.split(' ').slice(0, 2).join('.')).join(' ') }));
+    check('on a narrow window there is no such button, and the win chance still leads the first tab', narrow.toggles === 0 && narrow.tabs === 'Stockfish,Tahmin,Benzer,Grafik,Maç,Ayarlar' && /^card\.win-chance card\.engine-card analysis/.test(narrow.first), JSON.stringify(narrow));
     await ctx.close();
   }
 

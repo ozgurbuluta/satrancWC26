@@ -38,7 +38,7 @@ const TABS_ALONE: Tab[] = ['analysis', 'predict', 'similar', 'charts', 'match', 
 /** Free width, in pixels, that the rail of board buttons needs to the right of the board. */
 const BOARD_RAIL_ROOM = 64;
 /** Dragging the bar under the video: the least the video, the list of moves and any other tab may be left with, in pixels. */
-const VIDEO_SPLIT = { video: 120, moves: 64, panel: 140 };
+const VIDEO_SPLIT = { video: 120, panel: 110 };
 
 export default function App() {
   const t = useT();
@@ -91,6 +91,13 @@ export default function App() {
   const wide = useMedia(WIDE_LAYOUT);
   const squares = useMedia(GAME_SQUARES);
   const layoutRef = useRef<HTMLElement>(null);
+  // The button that closes the left column goes away with it: the keyboard then moves to the one that opens it, and back.
+  const leftToggled = useRef(false);
+  useEffect(() => {
+    if (!leftToggled.current) return;
+    leftToggled.current = false;
+    layoutRef.current?.querySelector<HTMLElement>('.left-toggle')?.focus();
+  }, [settings.leftHidden]);
 
   useEffect(() => init(), [init]);
   // After a click in the video, a press on the board or anywhere else on the page brings the arrow keys back.
@@ -114,7 +121,7 @@ export default function App() {
     ro.observe(layout);
     for (const el of layout.children) ro.observe(el);
     return () => ro.disconnect();
-  }, [view, isMobile, wide, !!game, settings.engine, settings.engineLines]);
+  }, [view, isMobile, wide, settings.leftHidden, !!game, settings.engine, settings.engineLines]);
 
   useEffect(() => {
     document.documentElement.lang = settings.lang;
@@ -242,11 +249,12 @@ export default function App() {
     e.preventDefault();
     const startY = e.clientY;
     const startHeight = player.getBoundingClientRect().height;
-    // never taller than its width allows, and never so tall that the moves (or another tab) are squeezed out
+    // As tall as its width allows, if the viewer wants it: the panel under it keeps a strip and scrolls inside itself.
+    // (It used to stop where the moves ran out of room, which on a short window left the video small with empty
+    // space on both sides and no way to make it larger.)
     const natural = (side.clientWidth * 9) / 16;
-    const list = side.querySelector<HTMLElement>('.move-list');
     const body = side.querySelector<HTMLElement>('.tab-body');
-    const spare = list ? list.clientHeight - VIDEO_SPLIT.moves : body ? body.clientHeight - VIDEO_SPLIT.panel : 0;
+    const spare = body ? body.clientHeight - VIDEO_SPLIT.panel : 0;
     const most = Math.min(natural, startHeight + Math.max(0, spare));
     const least = Math.min(VIDEO_SPLIT.video, natural);
     const heightAt = (clientY: number) => Math.round(Math.max(least, Math.min(startHeight + (clientY - startY), most)));
@@ -438,7 +446,13 @@ export default function App() {
     </section>
   );
 
-  const threeColumns = wide && view === 'live';
+  // The left column is there on a wide window unless the viewer has closed it; closed, its parts are in the tabs.
+  const threeColumns = wide && view === 'live' && !settings.leftHidden;
+  const leftClosed = wide && view === 'live' && settings.leftHidden;
+  const toggleLeft = (hidden: boolean) => {
+    leftToggled.current = true;
+    setSetting('leftHidden', hidden);
+  };
   const tabs = threeColumns ? TABS_BESIDE : TABS_ALONE;
   // A tab that this layout does not have (guessing, once it has its own column) shows the first one.
   const openTab = tabs.includes(tab) ? tab : 'analysis';
@@ -451,7 +465,13 @@ export default function App() {
 
   // Beside the board: how the game stands, the viewer's own guess of the next move, and the time each move took.
   const leftColumn = (
-    <aside className="left-col" aria-label={t.tabAnalysis}>
+    <aside className="left-col" id="left-col" aria-label={t.tabAnalysis}>
+      {/* a small tab in the gutter beside the column: closes it, so the board and the video have the width */}
+      <button type="button" className="left-toggle" aria-expanded="true" aria-controls="left-col" aria-label={t.hideLeft} title={t.hideLeft} onClick={() => toggleLeft(true)}>
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+          <path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
       {winChance}
       {predictPanel && (
         <section className="card predict-card" aria-labelledby="predict-title">
@@ -498,15 +518,18 @@ export default function App() {
             {openTab === 'analysis' && game && fen && (
               <>
                 {/* The engine's lines, and the moves of the game under them. */}
-                {!threeColumns && winChance}
+                {/* on a narrow window, where there is no left column at all, the win chance leads this tab */}
+                {!wide && winChance}
                 <EngineCard game={game} fen={fen} shown={shown} evaluation={evaluation} inLine={inLine} />
                 <MovesPanel game={game} shown={shown} lineFrom={inLine && line ? line.rootPly : undefined} />
               </>
             )}
+            {/* with the left column closed, its first two cards are this tab: win chance, then guessing */}
+            {openTab === 'predict' && leftClosed && winChance}
             {openTab === 'predict' && predictPanel}
             <Suspense fallback={<p className="muted pad">{t.loading}</p>}>
               {openTab === 'similar' && game && gameFen && <SimilarPanel game={game} fen={gameFen} shown={shown} />}
-              {openTab === 'charts' && game && <ChartsPanel game={game} shown={shown} withTime={!wide} />}
+              {openTab === 'charts' && game && <ChartsPanel game={game} shown={shown} withTime={!threeColumns} />}
             </Suspense>
             {openTab === 'match' && <MatchPanel />}
             {openTab === 'settings' && <SettingsPanel />}
@@ -521,6 +544,13 @@ export default function App() {
       <Header squares={squares} />
       <main className={`layout ${threeColumns ? 'three' : ''}`} ref={layoutRef} style={layoutStyle}>
         {threeColumns && leftColumn}
+        {leftClosed && (
+          <button type="button" className="left-toggle closed" aria-expanded="false" aria-label={t.showLeft} title={t.showLeft} onClick={() => toggleLeft(false)}>
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+              <path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
         {view === 'puzzles' ? (
           <Suspense fallback={<section className="board-col" />}>
             <PuzzleBoard />
