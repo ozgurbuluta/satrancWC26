@@ -34,8 +34,10 @@ export const world = {
   thinkTime: undefined as number | undefined,
   /** The game that think time is reported for. */
   thinkGameId: 'unused',
+  /** The position Lichess has as the latest when it reports the think time, if it says. */
+  thinkFen: undefined as string | undefined,
   /** Feed callbacks by round id, captured when the store opens a round. */
-  feeds: new Map<string, (pgn: string) => void>(),
+  feeds: new Map<string, (pgn: string, via: 'stream' | 'poll') => void>(),
   opened: [] as string[],
   closed: [] as string[],
 };
@@ -46,6 +48,7 @@ export const resetWorld = () => {
   world.tournamentPgn = '';
   world.thinkTime = undefined;
   world.thinkGameId = 'unused';
+  world.thinkFen = undefined;
   world.feeds.clear();
   world.opened = [];
   world.closed = [];
@@ -92,11 +95,11 @@ export const game = (o: { round: number; id: string; roundId?: string; whiteIsSi
 export const ITALIAN = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6', 'd3', 'd6'];
 export const QGD = ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Be7'];
 
-/** Sends a PGN update for a round, exactly as the live feed would. */
-export const push = (roundId: string, pgn: string) => {
+/** Sends a PGN update for a round, exactly as the live feed would: by the push stream, or found by the slow poll. */
+export const push = (roundId: string, pgn: string, via: 'stream' | 'poll' = 'stream') => {
   const feed = world.feeds.get(roundId);
   if (!feed) throw new Error(`round ${roundId} is not open`);
-  feed(pgn);
+  feed(pgn, via);
 };
 
 /**
@@ -113,9 +116,9 @@ export const loadStore = async () => {
       defaultRoundId: world.defaultRoundId,
     }),
     getTournamentPgn: async () => world.tournamentPgn,
-    getRoundJson: async () => ({ round: {}, games: world.thinkTime === undefined ? [] : [{ id: world.thinkGameId, thinkTime: world.thinkTime }] }),
+    getRoundJson: async () => ({ round: {}, games: world.thinkTime === undefined ? [] : [{ id: world.thinkGameId, thinkTime: world.thinkTime, ...(world.thinkFen ? { fen: world.thinkFen } : {}) }] }),
     getRoundPgn: async () => '',
-    followRound: (roundId: string, onPgn: (pgn: string) => void, onStatus: (s: string) => void) => {
+    followRound: (roundId: string, onPgn: (pgn: string, via: 'stream' | 'poll') => void, onStatus: (s: string) => void) => {
       world.feeds.set(roundId, onPgn);
       world.opened.push(roundId);
       onStatus('live');

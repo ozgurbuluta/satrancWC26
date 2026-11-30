@@ -62,6 +62,9 @@ export const getTournamentPgn = async (tourId: string): Promise<string> => {
 
 export type FeedStatus = 'connecting' | 'live' | 'polling';
 
+/** How an update reached the page: handed over by the push stream, or found by the slow poll. */
+export type FeedVia = 'stream' | 'poll';
+
 /**
  * Follows a round with the lowest delay available.
  *
@@ -71,7 +74,7 @@ export type FeedStatus = 'connecting' | 'live' | 'polling';
  */
 export const followRound = (
   roundId: string,
-  onPgn: (pgn: string) => void,
+  onPgn: (pgn: string, via: FeedVia) => void,
   onStatus: (s: FeedStatus) => void,
 ): (() => void) => {
   let stopped = false;
@@ -80,8 +83,8 @@ export const followRound = (
   let retry = 0;
   let pollTimer: number | undefined;
 
-  const deliver = (pgn: string) => {
-    if (!stopped && pgn.trim()) onPgn(pgn);
+  const deliver = (pgn: string, via: FeedVia) => {
+    if (!stopped && pgn.trim()) onPgn(pgn, via);
   };
 
   const runStream = async () => {
@@ -105,7 +108,7 @@ export const followRound = (
           // Each game ends with a blank-line gap; keep an incomplete tail buffered.
           const cut = buf.lastIndexOf('\n\n\n');
           if (cut === -1) continue;
-          deliver(buf.slice(0, cut));
+          deliver(buf.slice(0, cut), 'stream');
           buf = buf.slice(cut + 3);
         }
       } catch {
@@ -123,7 +126,7 @@ export const followRound = (
     window.clearTimeout(pollTimer);
     if (stopped) return;
     try {
-      deliver(await getRoundPgn(roundId));
+      deliver(await getRoundPgn(roundId), 'poll');
     } catch {
       // ignore; the next tick retries
     }

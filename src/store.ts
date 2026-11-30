@@ -10,6 +10,7 @@ import {
   getTournament,
   getTournamentPgn,
   type FeedStatus,
+  type FeedVia,
   type RoundInfo,
   type TournamentInfo,
 } from './lib/lichess';
@@ -252,6 +253,14 @@ const pickGame = (order: string[], games: Record<string, GameData>): string | un
 let declinedRoundId: string | undefined;
 /** The viewer picked a board in this round themselves, so boards are no longer followed for them. */
 let boardChosenByHand = false;
+
+/**
+ * When the page last came back to the front (ms since epoch, 0 if it never left).
+ * A browser holds back the network and the timers of a tab in the background, so
+ * for a while after the return a move may arrive that was played long before.
+ */
+let backAt = 0;
+const BACK_GRACE_MS = 20_000;
 let linkedPlyPending = LINKED_GAME_NO !== undefined && LINKED_PLY !== undefined;
 let pauseReveals = 0;
 let feedFallbackSent = false;
@@ -343,7 +352,7 @@ export const useStore = create<State>((set, get) => {
   };
 
   /** Uses Lichess' "think time" to learn when the latest move was actually played. */
-  const syncThinkTime = async (roundId: string) => {
+  const syncThinkTime = async (roundId: string, again = false) => {
     const before = get();
     const lenBefore = before.gameId ? before.games[before.gameId]?.plies.length : undefined;
     try {
@@ -359,8 +368,13 @@ export const useStore = create<State>((set, get) => {
       if (g && remote && remote.thinkTime !== undefined && g.plies.length > 0 && g.plies.length === lenBefore && g.result === '*') {
         const plies = g.plies.slice();
         const last = plies[plies.length - 1];
-        plies[plies.length - 1] = { ...last, seenAt: Date.now() - remote.thinkTime * 1000 };
-        patch.games = { ...s.games, [g.id]: { ...g, plies } };
+        // The answer must be about the move this page has as the last one: a think time for another move would be wrong for it.
+        if (!remote.fen || remote.fen.split(' ')[0] === last.fen.split(' ')[0]) {
+          plies[plies.length - 1] = { ...last, seenAt: Date.now() - remote.thinkTime * 1000 };
+          patch.games = { ...s.games, [g.id]: { ...g, plies } };
+        } else if (!again) {
+          window.setTimeout(() => void syncThinkTime(roundId, true), 4000);
+        }
       }
       set(patch);
       recomputeReveal();
@@ -369,10 +383,14 @@ export const useStore = create<State>((set, get) => {
     }
   };
 
-  const ingest = (roundId: string, pgn: string) => {
+  const ingest = (roundId: string, pgn: string, via: FeedVia = 'stream') => {
     const s = get();
     if (s.roundId !== roundId) return;
     const now = Date.now();
+    // When a move is seen is taken as when it was played. That holds for a move the push stream hands to a page in
+    // front. It does not hold for one the slow poll found, or one that reached a tab in the background or just back
+    // from it: such a move may have been played long before, and its clock would run from the wrong moment.
+    const late = via === 'poll' || document.visibilityState !== 'visible' || now - backAt < BACK_GRACE_MS;
     const games = { ...s.games };
     const order = s.gameOrder.slice();
     let changed = false;
@@ -384,8 +402,10 @@ export const useStore = create<State>((set, get) => {
       const parsed = parseGame(chunk, prev, prev ? now : 0);
       if (!parsed) continue;
       rawById.set(parsed.id, chunk);
-      // More than one new move at once means we were away; exact timing is unknown.
-      if (prev && parsed.plies.length - prev.plies.length >= 2) needThinkSync = true;
+      // More than one new move at once means we were away, and so does a move that arrived late: when it was
+      // played is not known here, so Lichess is asked.
+      const added = prev ? parsed.plies.length - prev.plies.length : 0;
+      if (added >= 2 || (added === 1 && late)) needThinkSync = true;
       if (!games[parsed.id]) order.push(parsed.id);
       games[parsed.id] = parsed;
       changed = true;
@@ -454,8 +474,8 @@ export const useStore = create<State>((set, get) => {
     let firstData = true;
     stopFeed = followRound(
       id,
-      pgn => {
-        ingest(id, pgn);
+      (pgn, via) => {
+        ingest(id, pgn, via);
         if (firstData) {
           firstData = false;
           void syncThinkTime(id);
@@ -597,6 +617,14 @@ export const useStore = create<State>((set, get) => {
       window.setInterval(() => void loadMatchGames(), 180000);
       // Start times and the announcement countdown are checked locally, without a request.
       window.setInterval(checkNextUp, 2000);
+      // Back from another tab: a move played meanwhile is on its way, and the clock of the one on the board may
+      // have been held back too. Ask Lichess when the last move was played, now and for what arrives next.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        backAt = Date.now();
+        const { roundId } = get();
+        if (roundId) void syncThinkTime(roundId);
+      });
     },
 
     selectRound: id => {

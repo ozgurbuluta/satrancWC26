@@ -43,7 +43,8 @@ const pgn = (round, id, sans, result, opts = {}) => {
 
   /** A match of three known rounds: two played, the third live. `world.plies` is how far the live game has got. */
   const open = async (opts = {}) => {
-    const world = { plies: opts.plies ?? 10, fen: opts.fen };
+    // `lastMoveAt`: when the latest move of the live game was played, for the think time Lichess reports; unset, Lichess says nothing
+    const world = { plies: opts.plies ?? 10, fen: opts.fen, lastMoveAt: opts.thinkTime === undefined ? undefined : Date.now() - opts.thinkTime * 1000 };
     const now = Date.now();
     const rounds = [
       { id: 'rrrrrrr1', name: 'Game 1', slug: 'g1', url: '', startsAt: now - 49 * 3600e3, finished: true },
@@ -70,8 +71,8 @@ const pgn = (round, id, sans, result, opts = {}) => {
       if (u.pathname.endsWith('rrrrrrr3.pgn')) return text(g3());
       if (u.pathname.endsWith('rrrrrrr2.pgn')) return text(g2);
       if (u.pathname.endsWith('rrrrrrr1.pgn')) return text(g1);
-      // `thinkTime`: how long the player to move has been thinking, as Lichess reports it for the live game
-      if (u.pathname.startsWith('/api/broadcast/-/-/')) return json({ round: {}, games: opts.thinkTime === undefined ? [] : [{ id: 'game0003', thinkTime: opts.thinkTime, players: [] }] });
+      // how long the player to move has been thinking, as Lichess reports it for the live game
+      if (u.pathname.startsWith('/api/broadcast/-/-/')) return json({ round: {}, games: world.lastMoveAt === undefined ? [] : [{ id: 'game0003', thinkTime: Math.round((Date.now() - world.lastMoveAt) / 1000), players: [] }] });
       return route.fulfill({ status: 404, headers: cors, body: '{}' });
     });
     // A plain page in place of the video, where a check clicks in it: the frame takes the keyboard like the real one, and nothing plays.
@@ -917,10 +918,11 @@ const pgn = (round, id, sans, result, opts = {}) => {
     check('and is back at the live position, having gone on counting', seconds((await bars(page)).find(b => b.running)?.thinking ?? '0') > seconds(later.thinking));
     // the player moves: the count ends there, and starts from nothing for the other player
     world.plies = 11;
+    world.lastMoveAt = Date.now();
     await page.waitForFunction(() => /Gukesh/.test(document.querySelector('.player-bar.is-running .name')?.textContent ?? ''), null, { timeout: 20000 }).catch(() => {});
     const next = await bars(page);
     const nextMover = next.find(b => b.running);
-    check('when the move is played the count starts again for the other player', next.filter(b => b.thinking !== null).length === 1 && nextMover && /Gukesh/.test(nextMover.name) && seconds(nextMover.thinking) <= 5, JSON.stringify(next));
+    check('when the move is played the count starts again for the other player', next.filter(b => b.thinking !== null).length === 1 && nextMover && /Gukesh/.test(nextMover.name) && seconds(nextMover.thinking) <= 8, JSON.stringify(next));
     // paused: clocks stand still, so nothing counts
     await page.locator('.pause-btn').click();
     await page.waitForTimeout(400);
@@ -939,6 +941,62 @@ const pgn = (round, id, sans, result, opts = {}) => {
       return { time: think.querySelector('.thinking-time').textContent, wordWidth: Math.round(r(think.querySelector('.thinking-label')).width), word: think.querySelector('.thinking-label').textContent, besideClock: r(think).right <= r(bar.querySelector('.clock')).left, clearOfName: r(bar.querySelector('.player-meta')).right <= r(think).left, nameWhole: bar.querySelector('.name').scrollWidth <= bar.querySelector('.name').clientWidth, name: bar.querySelector('.name').textContent, rating: !!bar.querySelector('.rating')?.offsetParent, otherRating: !!document.querySelector('.player-bar:not(.is-running) .rating')?.offsetParent, barRight: Math.round(r(bar).right), overflow: document.documentElement.scrollWidth - innerWidth };
     });
     check('on a phone too the time stands alone beside the clock, the rating steps aside so the name stays whole, and nothing runs off the screen', /^12:3\d$/.test(phone.time) && phone.wordWidth <= 1 && phone.word === 'düşünüyor' && phone.besideClock && phone.clearOfName && phone.nameWhole && phone.name === 'Javokhir Sindarov' && !phone.rating && phone.otherRating && phone.overflow <= 0, JSON.stringify(phone));
+    await ctx.close();
+  }
+
+  // ---- 6h. a move played while the tab was in the background (Özgür, 29 November: "the clock was not updated, I needed to refresh the page")
+  {
+    const seconds = text => text.trim().split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+    const read = page =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.board-col .player-bar')].map(bar => ({
+          name: bar.querySelector('.name').textContent,
+          running: bar.querySelector('.clock').classList.contains('running'),
+          clock: bar.querySelector('.clock').textContent.trim(),
+          thinking: bar.querySelector('.thinking-time')?.textContent ?? null,
+        })),
+      );
+    const { ctx, page, errors, world } = await open({ thinkTime: 30 });
+    await page.waitForSelector('.player-bar .thinking', { timeout: 10000 });
+    const before = await read(page);
+    const gukeshBefore = before.find(b => /Gukesh/.test(b.name));
+    // the viewer goes to another tab
+    await page.evaluate(() => {
+      window.__visibility = 'hidden';
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__visibility });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(3000);
+    // and comes back: Sindarov's move was played 40 seconds ago, and the page hears of it only now
+    world.plies = 11;
+    world.lastMoveAt = Date.now() - 40000;
+    await page.evaluate(() => {
+      window.__visibility = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForFunction(() => /Gukesh/.test(document.querySelector('.player-bar.is-running .name')?.textContent ?? ''), null, { timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    const after = await read(page);
+    const gukesh = after.find(b => /Gukesh/.test(b.name));
+    const spent = seconds(gukeshBefore.clock) - seconds(gukesh.clock);
+    check('back in front, the move played meanwhile is on the board and it is the other player’s clock that runs', gukesh.running && after.filter(b => b.running).length === 1 && !gukeshBefore.running, JSON.stringify(after));
+    check('that clock has lost the time since the move was played, not since the return, with no refresh', spent >= 40 && spent <= 52, `${gukeshBefore.clock} -> ${gukesh.clock}, ${spent} s`);
+    check('and the thinking time beside it says the same', gukesh.thinking !== null && Math.abs(seconds(gukesh.thinking) - spent) <= 1, `${gukesh.thinking} against ${spent} s`);
+    // no move in the meantime: away and back, the count has simply gone on
+    const t0 = seconds((await read(page)).find(b => b.running).thinking);
+    await page.evaluate(() => {
+      window.__visibility = 'hidden';
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => {
+      window.__visibility = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(1200);
+    const t1 = seconds((await read(page)).find(b => b.running).thinking);
+    check('away and back with no move in between, the count has gone on by the time away', t1 - t0 >= 3 && t1 - t0 <= 6, `${t0} -> ${t1}`);
+    check('no page errors around the background tab', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
 
