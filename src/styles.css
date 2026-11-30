@@ -3394,7 +3394,13 @@ body {
     min-height: calc(100dvh - var(--header-h) - 24px);
   }
 
+  /*
+   * The panel takes what the column has left, and never less than its least height. Its starting size is nothing, as
+   * a length: a percentage would count as "the content's height" in a column whose own height is not fixed, and the
+   * panel would then be as long as the whole list of moves.
+   */
   .side-col .tab-body {
+    flex: 1 1 0px;
     min-height: var(--panel-min, 320px);
   }
 
