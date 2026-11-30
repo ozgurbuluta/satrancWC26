@@ -35,6 +35,8 @@ export interface Settings {
   sideWidth: number;
   /** Height of the video in px on desktop (0 = automatic: as large as its width allows, less when the moves need the room). */
   videoHeight: number;
+  /** The column left of the board (win chance, guessing, move times) is closed; its parts are in the tabs instead. */
+  leftHidden: boolean;
   /** Open every game paused at the last move you saw, so nothing is spoiled. */
   spoilerShield: boolean;
   /** Guess the next move before it is shown; engine suggestions wait until you have guessed. */
@@ -53,6 +55,7 @@ const DEFAULTS: Settings = {
   streamHidden: false,
   sideWidth: 0,
   videoHeight: 0,
+  leftHidden: false,
   spoilerShield: false,
   guessMode: false,
 };
@@ -851,7 +854,7 @@ export const useStore = create<State>((set, get) => {
         track('guess_mode', { on: !!value });
       } else if (key === 'streamId') track('stream_select', { stream: String(value) });
       else if (key === 'streamHidden') track('stream_toggle', { hidden: !!value });
-      else if (key !== 'sideWidth' && key !== 'videoHeight' && key !== 'engineLines') track('setting_change', { setting: key, value: String(value) });
+      else if (key !== 'sideWidth' && key !== 'videoHeight' && key !== 'leftHidden' && key !== 'engineLines') track('setting_change', { setting: key, value: String(value) });
     },
   };
 });

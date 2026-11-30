@@ -207,6 +207,8 @@ const tr = {
   boardTools: 'Tahta araçları',
   resizeVideo: 'Video ile panelin yüksekliği',
   resizeVideoTitle: 'Sürükle: video ile altındaki panelin yerini ayarla. Çift tıkla: otomatik.',
+  hideLeft: 'Sol bölümü gizle',
+  showLeft: 'Sol bölümü göster',
   // --- own moves on the board ---
   analysisTag: 'Analiz',
   analysisLine: 'Kendi hamlelerin',
@@ -493,6 +495,8 @@ const en: typeof tr = {
   boardTools: 'Board tools',
   resizeVideo: 'Height of the video and the panel',
   resizeVideoTitle: 'Drag to give the video or the panel under it more room. Double-click for automatic.',
+  hideLeft: 'Hide the left column',
+  showLeft: 'Show the left column',
   // --- own moves on the board ---
   analysisTag: 'Analysis',
   analysisLine: 'Your own moves',

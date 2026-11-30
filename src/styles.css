@@ -3323,6 +3323,46 @@ body {
   margin-right: 18px;
 }
 
+/*
+ * The left column can be closed, so the board and the video have its width. A small tab in the gutter beside the
+ * column closes it; the same tab at the page's edge brings it back. It stays in view while the page scrolls, and
+ * takes no room in the column.
+ */
+.left-toggle {
+  position: sticky;
+  top: 12px;
+  z-index: 3;
+  flex: none;
+  align-self: flex-end;
+  width: 18px;
+  height: 52px;
+  margin: 14px -18px -80px 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0 9px 9px 0;
+  background: var(--panel-2);
+  color: var(--muted);
+  transition: background 0.15s, color 0.15s;
+}
+
+.left-toggle:hover {
+  background: var(--panel-3);
+  color: var(--text);
+}
+
+.left-toggle.closed {
+  position: absolute;
+  left: 0;
+  top: 30px;
+  margin: 0;
+}
+
+.layout {
+  position: relative;
+}
+
 .board-col {
   /* As large as the height allows with the top bar, two player bars, the evaluation and the move strip in view. */
   width: min(100%, max(320px, calc(100dvh - 274px)));
@@ -3407,7 +3447,24 @@ body {
     background: var(--accent);
   }
 
-  /* The moves take what the video and the engine's lines leave, and never less than two rows. */
+  /*
+   * The video may be made as large as its width allows. Where the panel under it then has no room for all its
+   * parts, it scrolls as a whole: nothing is cut off, and the moves keep three rows under their opening.
+   */
+  .side-col .tab-body {
+    overflow-y: auto;
+  }
+
+  /* what follows a card in a tab (the moves under the engine, guessing under the win chance) is never squeezed away */
+  .side-col .tab-body > .analysis,
+  .side-col .tab-body > .card ~ .predict {
+    min-height: 130px;
+  }
+
+  .side-col .tab-body > .card ~ .predict {
+    min-height: 220px;
+  }
+
   .side-col .move-list {
     min-height: 64px;
   }
