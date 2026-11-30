@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { automaticVideoHeight } from '../src/lib/layout';
+import { automaticVideoHeight, panelHeight, panelLeast } from '../src/lib/layout';
 
 const three = { engine: true, lines: 3, winChance: false };
 
@@ -50,5 +50,37 @@ describe('the video\u2019s height when nobody has set it', () => {
     const a = automaticVideoHeight({ width: 611.5, height: 846.3 }, three);
     expect(Number.isInteger(a)).toBe(true);
     expect(automaticVideoHeight({ width: 611.5, height: 846.3 }, three)).toBe(a);
+  });
+});
+
+describe('what the panel under the video needs', () => {
+  it('is the engine\u2019s lines, the opening and four rows of moves, with the win chance where the tab carries it', () => {
+    expect(panelHeight({ engine: true, lines: 3, winChance: false })).toBe(58 + 3 * 39 + 40 + 36 + 140);
+    expect(panelHeight({ engine: true, lines: 5, winChance: false })).toBe(58 + 5 * 39 + 40 + 36 + 140);
+    expect(panelHeight({ engine: false, lines: 5, winChance: false })).toBe(100 + 36 + 140);
+    expect(panelHeight({ engine: true, lines: 3, winChance: true })).toBe(170 + 58 + 3 * 39 + 40 + 36 + 140);
+  });
+
+  it('is never given less than that minus a row of moves, however large the video is made', () => {
+    for (const lines of [1, 3, 5]) {
+      const parts = { engine: true, lines, winChance: false };
+      expect(panelLeast(parts)).toBe(panelHeight(parts) - 46);
+      // room for the engine card and three rows under the opening
+      expect(panelLeast(parts) - (58 + lines * 39 + 40) - 36).toBeGreaterThanOrEqual(94);
+    }
+  });
+
+  it('agrees with the automatic video height: where the video is lowered for the panel, the panel has what it needs', () => {
+    const parts = { engine: true, lines: 5, winChance: false };
+    const h = automaticVideoHeight({ width: 631, height: 835 }, parts);
+    expect(835 - (40 + 48 + 44) - h).toBe(panelHeight(parts));
+  });
+
+  it('a short window where even the lowest video and the panel do not fit: the column is taller than the window', () => {
+    // 1280 x 657 with five lines: the window gives the column 573 px
+    const parts = { engine: true, lines: 5, winChance: false };
+    const h = automaticVideoHeight({ width: 752, height: 573 }, parts);
+    expect(h).toBe(200);
+    expect(h + (40 + 48 + 44) + panelLeast(parts)).toBeGreaterThan(573);
   });
 });

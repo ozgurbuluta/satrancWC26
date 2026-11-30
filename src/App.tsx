@@ -16,7 +16,7 @@ import { TimePanel } from './components/TimePanel';
 import { GAME_SQUARES, useEval, useIsMobile, useKeyboardBackFromFrames, useMedia, useNow, useT, WIDE_LAYOUT } from './hooks';
 import { setContext, track, trackOutbound } from './lib/analytics';
 import { displayName, firstMoveSquares, materialFromFen, pvToSan, shortName } from './lib/format';
-import { automaticVideoHeight } from './lib/layout';
+import { automaticVideoHeight, panelLeast } from './lib/layout';
 import { seedGameScores } from './lib/quality';
 import { shortcutFor } from './lib/shortcuts';
 import { unlockAudio } from './lib/sound';
@@ -38,7 +38,7 @@ const TABS_ALONE: Tab[] = ['analysis', 'predict', 'similar', 'charts', 'match', 
 /** Free width, in pixels, that the rail of board buttons needs to the right of the board. */
 const BOARD_RAIL_ROOM = 64;
 /** Dragging the bar under the video: the least the video, the list of moves and any other tab may be left with, in pixels. */
-const VIDEO_SPLIT = { video: 120, panel: 110 };
+const VIDEO_SPLIT = { video: 120 };
 
 export default function App() {
   const t = useT();
@@ -99,6 +99,9 @@ export default function App() {
     layoutRef.current?.querySelector<HTMLElement>('.left-toggle')?.focus();
   }, [settings.leftHidden]);
 
+  // without the left column of a wide window the first tab carries the win chance as well
+  const panelParts = { engine: settings.engine, lines: settings.engineLines, winChance: !wide };
+
   useEffect(() => init(), [init]);
   // After a click in the video, a press on the board or anywhere else on the page brings the arrow keys back.
   useKeyboardBackFromFrames();
@@ -113,14 +116,20 @@ export default function App() {
       const divider = layout.querySelector<HTMLElement>('.divider');
       setToolsBeside(!!col && !!divider && divider.getBoundingClientRect().left - col.getBoundingClientRect().right >= BOARD_RAIL_ROOM);
       const side = layout.querySelector<HTMLElement>('.side-col');
-      // without the left column the first tab carries the win chance as well
-      setVideoAuto(side && side.clientWidth > 0 ? automaticVideoHeight({ width: side.clientWidth, height: side.clientHeight }, { engine: settings.engine, lines: settings.engineLines, winChance: !wide }) : 0);
+      // The room the window gives the column, which is its least height: the column itself may run on down the page.
+      const room = side ? parseFloat(getComputedStyle(side).minHeight) || side.clientHeight : 0;
+      setVideoAuto(side && side.clientWidth > 0 ? automaticVideoHeight({ width: side.clientWidth, height: room }, panelParts) : 0);
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(layout);
     for (const el of layout.children) ro.observe(el);
-    return () => ro.disconnect();
+    // a column that runs on down the page does not change size when the window does
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, [view, isMobile, wide, settings.leftHidden, !!game, settings.engine, settings.engineLines]);
 
   useEffect(() => {
@@ -249,13 +258,10 @@ export default function App() {
     e.preventDefault();
     const startY = e.clientY;
     const startHeight = player.getBoundingClientRect().height;
-    // As tall as its width allows, if the viewer wants it: the panel under it keeps a strip and scrolls inside itself.
-    // (It used to stop where the moves ran out of room, which on a short window left the video small with empty
-    // space on both sides and no way to make it larger.)
-    const natural = (side.clientWidth * 9) / 16;
-    const body = side.querySelector<HTMLElement>('.tab-body');
-    const spare = body ? body.clientHeight - VIDEO_SPLIT.panel : 0;
-    const most = Math.min(natural, startHeight + Math.max(0, spare));
+    // As tall as its width allows, if the viewer wants it. The panel under it keeps its height: where the window is
+    // too short for both, the right side runs on down the page.
+    const most = (side.clientWidth * 9) / 16;
+    const natural = most;
     const least = Math.min(VIDEO_SPLIT.video, natural);
     const heightAt = (clientY: number) => Math.round(Math.max(least, Math.min(startHeight + (clientY - startY), most)));
     const move = (ev: PointerEvent) => setVideoDrag(heightAt(ev.clientY));
@@ -483,7 +489,7 @@ export default function App() {
   );
 
   const sideColumn = (
-    <section className="side-col" style={videoHeight ? ({ '--video-h': `${videoHeight}px` } as React.CSSProperties) : undefined}>
+    <section className="side-col" style={{ ...(videoHeight ? { '--video-h': `${videoHeight}px` } : {}), '--panel-min': `${panelLeast(panelParts)}px` } as React.CSSProperties}>
       <StreamPanel live={view === 'live'} />
       {!isMobile && !settings.streamHidden && !videoCovered && (
         <div
