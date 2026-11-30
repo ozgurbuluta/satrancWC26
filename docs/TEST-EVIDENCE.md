@@ -44,8 +44,8 @@ has not reached), and the time the player to move has spent on this move
 (only for that player, only where its start is known, never while paused or
 on an earlier move), and a move that reaches the page late (in a background
 tab, just after coming back, or found by the slow poll: its clock runs from
-when it was played), and the left column's closed state being remembered:
-366 tests.
+when it was played), the left column's closed state being remembered, and
+what the panel under the video needs and is never given less than: 370 tests.
 Also in CI: the secret check over the whole history, the type check, and
 builds for `/` and `/satranc/`.
 
@@ -204,7 +204,7 @@ and for tapping moves on the board.
 ## The model estimate (issues 4 and 13)
 
 Run on 26 November 2026 in headless Chromium against the preview build, in
-`tests/e2e/board.cjs` (185 of 185 checks), against a simulated match in
+`tests/e2e/board.cjs` (193 of 193 checks), against a simulated match in
 which Sindarov is to play move 6 of a Ruy Lopez.
 
 | Model estimate, under the board | Result |
@@ -302,13 +302,22 @@ stretched flex item, which is the part that differs between browsers.
 |---|---|
 | Özgür's report, 30 November | "in smaller screens the video is sooo small … already there are a lot of empty space in the video section, so don't know why it doesnt get bigger", and "I should be able to even close the leftest section" |
 | As it was | the video 498 × 280 px in a column 661 px wide: 163 px of empty room beside it. The bar stopped there, because it only gave the video what the list of moves could spare |
-| The bar, dragged down now | the video 661 × 372 px: the whole width of the column. The panel under it keeps a strip (217 px here) and scrolls inside itself; scrolled to its end it shows the newest move |
+| The bar, dragged down now | the video 661 × 372 px: the whole width of the column. The panel under it keeps its height (see the next table) |
 | The left column | a small tab beside it closes it. The board has its room; Tahmin is a tab again, with the win chance and then guessing; the move times are under Grafik; Stockfish stays the engine and the moves |
-| With it closed, the right side dragged wider and the bar down | the right side 1008 px, the video 852 × 479 px, the board 480 px and never under it |
+| With it closed, the right side dragged wider and the bar down | the right side 1008 px, the video 1008 × 567 px, the board 480 px and never under it |
 | After a reload | the column still closed, the video as large |
 | Opened again from the keyboard | the column is back and the keyboard is on its button |
 | A window with no left column of its own (1100 px) | no such button, and a saved choice changes nothing: the win chance still leads the first tab |
 | 1280 × 720, left closed, both bars dragged | the video 709 × 399 px (356 × 200 by default) |
+
+| The panel under a large video (1280 × 657, left column closed, video 374 px, five engine lines) | Result |
+|---|---|
+| Özgür's report, 30 November | "this stockfish section shouldn't stay this small, it should extend or in general it should be bigger to the bottom so it shows by default more" |
+| As it was | the right side was held to the height of the window, so a large video left the panel a strip of about 125 px: the head and a line and a half, the rest behind a scroll bar of its own |
+| Now | the panel is 423 px: all five lines whole and the list of moves 171 px, with nothing to scroll inside it. The right side is 922 px in a window that gives it 573, and the page scrolls 390 px to the rest |
+| Scrolled 240 px, to the engine's lines | the board is still whole in view beside them (it stays put while the page scrolls) |
+| At the end of the page | the whole panel is in view; 70 % of the board is, because the column under the board (with the estimate card of a game in progress) is itself taller than this window |
+| 1803 × 919 with five lines, 1440 × 900 and 1366 × 768 with three | the right side is exactly as tall as the window gives it, as before: nothing new scrolls |
 
 | The thinking time beside the clock | Result |
 |---|---|

@@ -3383,8 +3383,26 @@ body {
  * while the engine is thinking). The bar between the two sets it by hand.
  */
 @media (min-width: 901px) {
+  /*
+   * The right side is as tall as the window gives it, and taller where the video and the panel under it need more:
+   * it then runs on down the page. The panel is never squeezed into a strip (its least height is what its first tab
+   * needs, worked out in App.tsx).
+   */
   .side-col {
     container-type: inline-size;
+    height: auto;
+    min-height: calc(100dvh - var(--header-h) - 24px);
+  }
+
+  .side-col .tab-body {
+    min-height: var(--panel-min, 320px);
+  }
+
+  /* The board stays in view while the page scrolls past a longer column beside it. */
+  .board-col {
+    position: sticky;
+    top: 12px;
+    align-self: start;
   }
 
   /* The dropdown row and the video take part in the column directly. */
@@ -3448,8 +3466,8 @@ body {
   }
 
   /*
-   * The video may be made as large as its width allows. Where the panel under it then has no room for all its
-   * parts, it scrolls as a whole: nothing is cut off, and the moves keep three rows under their opening.
+   * The video may be made as large as its width allows. The panel under it keeps its height; should its parts
+   * still not fit (a note under the engine's lines, say), it scrolls as a whole and nothing is cut off.
    */
   .side-col .tab-body {
     overflow-y: auto;

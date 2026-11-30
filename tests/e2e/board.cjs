@@ -906,6 +906,7 @@ const pgn = (round, id, sans, result, opts = {}) => {
           savedHeight: settings.videoHeight,
           focus: document.activeElement?.className ?? '',
           columnBottom: round(side.bottom),
+          pageScroll: document.documentElement.scrollHeight - innerHeight,
           overflowX: document.documentElement.scrollWidth - innerWidth,
         };
       });
@@ -925,8 +926,8 @@ const pgn = (round, id, sans, result, opts = {}) => {
     await drag('.hsplit', 0, 400);
     const full = await shape();
     check('the bar now goes down until the video fills the width of the column', full.video[0] === full.side && full.video[1] === Math.round((661 * 9) / 16) && full.beside === 0 && full.savedHeight === full.video[1], JSON.stringify(full));
-    check('the panel under it keeps a strip and scrolls inside itself, with rows of moves in it; the column stays in the window', full.body >= 110 && full.hidden > 0 && full.list >= 90 && full.columnBottom <= 800 && full.overflowX <= 0, JSON.stringify(full));
-    // scrolled to its end, the panel shows the newest move
+    check('the panel under it is not squeezed: it keeps the engine’s lines and its rows of moves, and the right side runs on down the page', full.body >= 400 && full.hidden === 0 && full.list >= 94 && full.columnBottom > 800 && full.pageScroll > 0 && full.overflowX <= 0, JSON.stringify(full));
+    // the list of moves is at its newest move
     const lastSeen = await page.evaluate(() => {
       const body = document.querySelector('.side-col .tab-body');
       body.scrollTop = body.scrollHeight;
@@ -935,7 +936,7 @@ const pgn = (round, id, sans, result, opts = {}) => {
       const b = body.getBoundingClientRect();
       return last.bottom <= b.bottom + 1 && last.top >= b.top;
     });
-    check('scrolled to its end, the panel shows the newest move', lastSeen);
+    check('the newest move is in the panel', lastSeen);
 
     // the left column: a small tab beside it closes it
     check('the left column has a button that closes it', was.toggle === 'Sol bölümü gizle:true', was.toggle);
@@ -959,7 +960,7 @@ const pgn = (round, id, sans, result, opts = {}) => {
     await drag('.divider', -700, 0);
     await drag('.hsplit', 0, 600);
     const wide = await shape();
-    check('with it closed the right side can take its width, the board is never under 480 px, and the video is larger still', wide.side > full.side + 250 && wide.board >= 480 && wide.video[0] > full.video[0] && wide.video[1] > full.video[1] && wide.body >= 110 && wide.columnBottom <= 800 && wide.overflowX <= 0, JSON.stringify(wide));
+    check('with it closed the right side can take its width, the board is never under 480 px, and the video fills that width too', wide.side > full.side + 250 && wide.board >= 480 && wide.video[0] === wide.side && wide.beside === 0 && wide.video[1] > full.video[1] && wide.body >= 400 && wide.overflowX <= 0, JSON.stringify(wide));
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('button.move');
     await page.waitForTimeout(800);
@@ -982,6 +983,77 @@ const pgn = (round, id, sans, result, opts = {}) => {
     await page.waitForTimeout(500);
     const narrow = await page.evaluate(() => ({ toggles: document.querySelectorAll('.left-toggle').length, tabs: [...document.querySelectorAll('.tabs button')].map(b => b.textContent.trim()).join(','), first: [...document.querySelector('.side-col .tab-body').children].map(c => c.className.split(' ').slice(0, 2).join('.')).join(' ') }));
     check('on a narrow window there is no such button, and the win chance still leads the first tab', narrow.toggles === 0 && narrow.tabs === 'Stockfish,Tahmin,Benzer,Grafik,Maç,Ayarlar' && /^card\.win-chance card\.engine-card analysis/.test(narrow.first), JSON.stringify(narrow));
+    await ctx.close();
+  }
+
+  // ---- 6j. the panel under a large video (Özgür, 30 November: "this stockfish section shouldn't stay this small, it should extend")
+  {
+    const view = page =>
+      page.evaluate(() => {
+        const box = sel => document.querySelector(sel).getBoundingClientRect();
+        const round = Math.round;
+        const board = box('.board-col cg-board');
+        const body = box('.side-col .tab-body');
+        const bodyEl = document.querySelector('.side-col .tab-body');
+        const card = box('.side-col .engine-card');
+        const lines = [...document.querySelectorAll('.side-col .pv-list li')];
+        const seen = Math.max(0, Math.min(board.bottom, innerHeight) - Math.max(board.top, 0));
+        return {
+          scrollY: round(scrollY),
+          pageScroll: document.documentElement.scrollHeight - innerHeight,
+          room: innerHeight - 84,
+          column: round(box('.side-col').height),
+          video: round(box('.player .player-frame').height),
+          body: round(body.height),
+          bodyTop: round(body.top),
+          bodyBottom: round(body.bottom),
+          hidden: bodyEl.scrollHeight - bodyEl.clientHeight,
+          lines: lines.length,
+          linesWhole: lines.every(li => li.getBoundingClientRect().bottom <= card.bottom + 1) && card.bottom <= body.bottom + 1,
+          list: round(box('.side-col .move-list').height),
+          boardTop: round(board.top),
+          boardBottom: round(board.bottom),
+          boardSeen: round((seen / board.height) * 100),
+          overflowX: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+    // his window that evening: about 1280 x 657, the left column closed, the right side wide, the video dragged large
+    const { ctx, page, errors } = await open({ viewport: { width: 1280, height: 657 }, blankVideo: true });
+    await page.evaluate(() => localStorage.setItem('wcc26:settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('wcc26:settings') || '{}'), sideWidth: 792, engineLines: 5, videoHeight: 374, leftHidden: true })));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('button.move');
+    await page.waitForFunction(() => document.querySelectorAll('.side-col .pv-list li').length === 5, null, { timeout: 60000 });
+    await page.waitForTimeout(600);
+    const top = await view(page);
+    check('under a large video the panel is not a strip: all five engine lines whole and three rows of moves or more, with nothing to scroll inside it', top.video === 374 && top.lines === 5 && top.linesWhole && top.list >= 94 && top.hidden === 0 && top.body >= 400 && top.overflowX <= 0, JSON.stringify(top));
+    check('it extends down: the right side is taller than the window gives it, and the page scrolls to the rest', top.column > top.room + 200 && top.pageScroll > 200 && top.bodyBottom > 657, JSON.stringify(top));
+    // scroll until the engine's lines are in view: the board has not gone anywhere
+    await page.mouse.move(900, 400);
+    await page.mouse.wheel(0, 240);
+    await page.waitForTimeout(400);
+    const mid = await view(page);
+    check('scrolled to the engine’s lines, the board is still whole in view beside them', mid.scrollY >= 200 && mid.boardSeen === 100 && mid.bodyTop < 657 - 251, JSON.stringify(mid));
+    await page.mouse.wheel(0, 3000);
+    await page.waitForTimeout(400);
+    const end = await view(page);
+    check('at the end of the page the whole panel is in view, and most of the board still is', end.scrollY === end.pageScroll && end.bodyBottom <= 657 && end.boardSeen >= 60, JSON.stringify(end));
+    check('no page errors with the long right side', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+  for (const [width, height, lines] of [[1803, 919, 5], [1440, 900, 3], [1366, 768, 3]]) {
+    // windows where the video and the panel fit: the right side is exactly as tall as the window gives it, as before
+    const { ctx, page } = await open({ viewport: { width, height }, blankVideo: true });
+    await page.evaluate(n => localStorage.setItem('wcc26:settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('wcc26:settings') || '{}'), engineLines: n })), lines);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('button.move');
+    await page.waitForFunction(n => document.querySelectorAll('.side-col .pv-list li').length === n, lines, { timeout: 60000 });
+    await page.waitForTimeout(600);
+    const fits = await page.evaluate(() => {
+      const side = document.querySelector('.side-col').getBoundingClientRect();
+      const body = document.querySelector('.side-col .tab-body');
+      return { column: Math.round(side.height), room: innerHeight - 84, bottom: Math.round(side.bottom), list: Math.round(document.querySelector('.side-col .move-list').getBoundingClientRect().height), hidden: body.scrollHeight - body.clientHeight };
+    });
+    check(`at ${width} x ${height} with ${lines} lines the right side is as tall as the window gives it and no taller`, fits.column === fits.room && fits.bottom <= height && fits.list >= 94 && fits.hidden === 0, JSON.stringify(fits));
     await ctx.close();
   }
 
