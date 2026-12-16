@@ -8,6 +8,10 @@ import './styles.css';
 import App from './App';
 import { initAnalytics } from './lib/analytics';
 import { declareCanonical } from './lib/embed';
+import { IS_MATCH } from './config';
+import { useStore } from './store';
+import { showChampionshipResult } from './championshipResult';
+import './championshipResult.css';
 
 initAnalytics();
 declareCanonical();
@@ -17,3 +21,7 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+if (IS_MATCH && useStore.getState().view === 'live') {
+  showChampionshipResult(useStore.getState().settings.lang);
+}
