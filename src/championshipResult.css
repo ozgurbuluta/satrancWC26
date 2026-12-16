@@ -1,0 +1,55 @@
+.wc-result {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(456px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100% - 24px);
+  overscroll-behavior: contain;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: 0 18px 64px rgba(46,38,32,.22);
+  text-align: center;
+}
+.wc-result::backdrop { background: rgba(40,33,25,.52); }
+.wc-result .wc-card { position: relative; padding: 26px clamp(16px, 5vw, 38px) 30px; }
+.wc-result p { margin: 0; font-size: 16px; line-height: 1.5; }
+.wc-result .wc-kicker { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.wc-result svg { display: block; margin: 13px auto 10px; }
+.wc-result h1 {
+  margin: 0;
+  font: 520 clamp(32px, 7.9vw, 44px)/1.06 'Fraunces Variable', Georgia, serif;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.wc-result h1 em { display: block; color: var(--accent-strong); }
+.wc-result .wc-score {
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+  margin: 19px auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: clamp(7px, 3vw, 22px);
+  font-size: 14px;
+  font-weight: 600;
+}
+.wc-result .wc-score strong { font: 600 25px/1.1 'Fraunces Variable', Georgia, serif; white-space: nowrap; }
+.wc-result button { cursor: pointer; border: 0; border-radius: 9px; min-height: 44px; }
+.wc-result button:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; }
+.wc-result .wc-close { position: absolute; top: 6px; right: 6px; width: 44px; padding: 0; font: 26px/1 Arial,sans-serif; background: transparent; color: var(--muted); }
+.wc-result .wc-close:hover { background: var(--panel-2); }
+.wc-result .wc-continue { margin-top: 22px; padding: 12px 24px; line-height: 1.25; font-family: inherit; font-weight: 650; font-size: 16px; background: var(--accent-strong); color: var(--on-accent); }
+.wc-result .wc-continue:hover { background: #304f1e; }
+@media (max-height: 560px) {
+  .wc-result .wc-card { padding-block: 20px; }
+  .wc-result svg { display: none; }
+  .wc-result h1 { margin-top: 10px; font-size: 30px; }
+  .wc-result h1 em { display: inline; }
+  .wc-result .wc-score { margin-block: 12px; padding-block: 9px; }
+  .wc-result .wc-continue { margin-top: 14px; }
+}
