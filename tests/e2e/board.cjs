@@ -13,6 +13,9 @@ const TOUR = 'qfkdt8mn';
 const TAG = "120'/40m + 30'/end, 30/move from move 41";
 const LINE = ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6', 'O-O', 'Be7', 'Re1', 'b5'];
 const QGD = ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Be7'];
+// A long game, 35 moves: the same opening and then the king and a rook stepping to and fro. Its list of moves is far
+// taller than any panel, which a game of five moves never shows.
+const LONG = [...LINE.slice(0, 10), ...Array.from({ length: 15 }, () => ['Kh1', 'Rb8', 'Kg1', 'Ra8']).flat()];
 const MATE2 = { id: 'tstM2', fen: '8/3RRp2/5kp1/8/3P1P1p/8/6rr/5K2 w - - 1 1', lastMove: 'g7f6', solution: ['e7f7', 'f6e6', 'd4d5'], rating: 1303, themes: ['mateIn2'] };
 
 const out = process.argv[2] || '.';
@@ -54,7 +57,7 @@ const pgn = (round, id, sans, result, opts = {}) => {
     ];
     const g1 = pgn(1, 'game0001', QGD, '1/2-1/2');
     const g2 = pgn(2, 'game0002', LINE.slice(0, 10), '1-0', { gukeshWhite: true });
-    const g3 = () => (world.fen ? pgn(3, 'game0003', [], '*', { fen: world.fen }) : pgn(3, 'game0003', LINE.slice(0, world.plies), '*'));
+    const g3 = () => (world.fen ? pgn(3, 'game0003', [], '*', { fen: world.fen }) : pgn(3, 'game0003', opts.long ? LONG : LINE.slice(0, world.plies), '*'));
     const ctx = await browser.newContext(opts.device ? { ...devices[opts.device] } : { viewport: opts.viewport ?? { width: 1440, height: 900 } });
     const page = await ctx.newPage();
     const errors = [];
@@ -1011,6 +1014,9 @@ const pgn = (round, id, sans, result, opts = {}) => {
           lines: lines.length,
           linesWhole: lines.every(li => li.getBoundingClientRect().bottom <= card.bottom + 1) && card.bottom <= body.bottom + 1,
           list: round(box('.side-col .move-list').height),
+          moves: document.querySelectorAll('.side-col .move-list .move').length,
+          listScrolls: document.querySelector('.side-col .move-list').scrollHeight - document.querySelector('.side-col .move-list').clientHeight,
+          least: parseFloat(getComputedStyle(bodyEl).minHeight),
           boardTop: round(board.top),
           boardBottom: round(board.bottom),
           boardSeen: round((seen / board.height) * 100),
@@ -1018,15 +1024,17 @@ const pgn = (round, id, sans, result, opts = {}) => {
         };
       });
     // his window that evening: about 1280 x 657, the left column closed, the right side wide, the video dragged large
-    const { ctx, page, errors } = await open({ viewport: { width: 1280, height: 657 }, blankVideo: true });
+    // with a game of 35 moves: the list is far taller than the panel, and must scroll inside it, not stretch it
+    const { ctx, page, errors } = await open({ viewport: { width: 1280, height: 657 }, blankVideo: true, long: true });
     await page.evaluate(() => localStorage.setItem('wcc26:settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('wcc26:settings') || '{}'), sideWidth: 792, engineLines: 5, videoHeight: 374, leftHidden: true })));
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('button.move');
     await page.waitForFunction(() => document.querySelectorAll('.side-col .pv-list li').length === 5, null, { timeout: 60000 });
     await page.waitForTimeout(600);
     const top = await view(page);
-    check('under a large video the panel is not a strip: all five engine lines whole and three rows of moves or more, with nothing to scroll inside it', top.video === 374 && top.lines === 5 && top.linesWhole && top.list >= 94 && top.hidden === 0 && top.body >= 400 && top.overflowX <= 0, JSON.stringify(top));
-    check('it extends down: the right side is taller than the window gives it, and the page scrolls to the rest', top.column > top.room + 200 && top.pageScroll > 200 && top.bodyBottom > 657, JSON.stringify(top));
+    check('under a large video the panel is not a strip: all five engine lines whole and three rows of moves or more', top.video === 374 && top.lines === 5 && top.linesWhole && top.list >= 94 && top.hidden === 0 && top.body >= 400 && top.overflowX <= 0, JSON.stringify(top));
+    check('and it is not stretched by a long game either: the panel has its least height, and the 70 moves scroll inside their list', top.moves === 70 && top.listScrolls > 500 && top.body <= top.least + 45 && top.list <= 220, JSON.stringify(top));
+    check('it extends down: the right side is taller than the window gives it, and the page scrolls to the rest, a few hundred pixels and no more', top.column > top.room + 200 && top.pageScroll > 200 && top.pageScroll < 520 && top.bodyBottom > 657, JSON.stringify(top));
     // scroll until the engine's lines are in view: the board has not gone anywhere
     await page.mouse.move(900, 400);
     await page.mouse.wheel(0, 240);
@@ -1042,7 +1050,7 @@ const pgn = (round, id, sans, result, opts = {}) => {
   }
   for (const [width, height, lines] of [[1803, 919, 5], [1440, 900, 3], [1366, 768, 3]]) {
     // windows where the video and the panel fit: the right side is exactly as tall as the window gives it, as before
-    const { ctx, page } = await open({ viewport: { width, height }, blankVideo: true });
+    const { ctx, page } = await open({ viewport: { width, height }, blankVideo: true, long: true });
     await page.evaluate(n => localStorage.setItem('wcc26:settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('wcc26:settings') || '{}'), engineLines: n })), lines);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('button.move');
@@ -1051,9 +1059,10 @@ const pgn = (round, id, sans, result, opts = {}) => {
     const fits = await page.evaluate(() => {
       const side = document.querySelector('.side-col').getBoundingClientRect();
       const body = document.querySelector('.side-col .tab-body');
-      return { column: Math.round(side.height), room: innerHeight - 84, bottom: Math.round(side.bottom), list: Math.round(document.querySelector('.side-col .move-list').getBoundingClientRect().height), hidden: body.scrollHeight - body.clientHeight };
+      const list = document.querySelector('.side-col .move-list');
+      return { column: Math.round(side.height), room: innerHeight - 84, bottom: Math.round(side.bottom), list: Math.round(list.getBoundingClientRect().height), moves: list.querySelectorAll('.move').length, listScrolls: list.scrollHeight - list.clientHeight, hidden: body.scrollHeight - body.clientHeight };
     });
-    check(`at ${width} x ${height} with ${lines} lines the right side is as tall as the window gives it and no taller`, fits.column === fits.room && fits.bottom <= height && fits.list >= 94 && fits.hidden === 0, JSON.stringify(fits));
+    check(`at ${width} x ${height} with ${lines} lines and a game of 35 moves the right side is as tall as the window gives it and no taller`, fits.column === fits.room && fits.bottom <= height && fits.list >= 94 && fits.moves === 70 && fits.listScrolls > 300 && fits.hidden === 0, JSON.stringify(fits));
     await ctx.close();
   }
 
