@@ -68,6 +68,14 @@ the same home, office, school or mobile carrier address.
 Fixed rules, no key in the page, no relay. Three steps, each a small pull
 request of its own.
 
+**Done in December 2026**, with the World Rapid & Blitz edition, which reads
+several rounds at once: every request other than the stream goes through one
+queue in `src/lib/lichess.ts`, and any 429 starts one silence of at least 60 s
+for all of them (longer if `Retry-After` says so). A 429 that says only so many
+requests may run *at a time* is over as soon as one of them ends, so it costs
+4 s. The doubling, the wait kept across tabs, the wording in the header and
+steps 2 and 3 are still proposals.
+
 ### Step 1: one shared cool-off after any 429
 
 **Shared.** A 429 from Lichess on any request (stream, poll, round list,
