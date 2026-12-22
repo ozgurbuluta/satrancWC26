@@ -1,10 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { REPO_URL } from './config';
+import { IS_MATCH, REPO_URL } from './config';
 import { MovesPanel } from './components/AnalysisPanel';
 import { Board } from './components/Board';
 import { CatchUpBar } from './components/CatchUpBar';
 import { EngineCard, EvalStrip, WinChance } from './components/EnginePanel';
-import { Header } from './components/Header';
+import { FavouritesView, GamesView, NoBoardYet, OpenGame, QuickBar, TurkishView } from './components/EventViews';
+import { Header, ViewNav } from './components/Header';
+import { startEvent, useEvent } from './eventStore';
+import { stateOf } from './lib/event';
 import { MatchPanel } from './components/MatchPanel';
 import { FlipButton, MoveStrip } from './components/MoveStrip';
 import { PromotionPicker, usePromotion } from './components/MoveEntry';
@@ -13,7 +16,7 @@ import { SettingsPanel } from './components/SettingsPanel';
 import { ShareButton } from './components/ShareButton';
 import { StreamPanel } from './components/StreamPanel';
 import { TimePanel } from './components/TimePanel';
-import { GAME_SQUARES, useEval, useIsMobile, useKeyboardBackFromFrames, useMedia, useNow, useT, WIDE_LAYOUT } from './hooks';
+import { GAME_SQUARES, useEval, useIsMobile, useKeyboardBackFromFrames, useMedia, useNow, useScrollPerView, useT, WIDE_LAYOUT } from './hooks';
 import { setContext, track, trackOutbound } from './lib/analytics';
 import { displayName, firstMoveSquares, materialFromFen, pvToSan, shortName } from './lib/format';
 import { automaticVideoHeight, panelLeast } from './lib/layout';
@@ -98,9 +101,13 @@ export default function App() {
   // without the left column of a wide window the first tab carries the win chance as well
   const panelParts = { engine: settings.engine, lines: settings.engineLines, winChance: !wide };
 
-  useEffect(() => init(), [init]);
+  useEffect(() => {
+    init();
+    if (!IS_MATCH) startEvent();
+  }, [init]);
   // After a click in the video, a press on the board or anywhere else on the page brings the arrow keys back.
   useKeyboardBackFromFrames();
+  useScrollPerView(view);
 
   // The board is as large as the height allows, so a wide window leaves room on both sides of it. The rail is laid
   // over that room and takes nothing from the board; where there is none, the two buttons stay under the board.
@@ -291,7 +298,7 @@ export default function App() {
     if (!game || !resultVisible || !atLiveEdge || preview || line) return null;
     const text = game.result === '1/2-1/2' ? t.draw : `${displayName(game.result === '1-0' ? game.white : game.black)} ${t.wins}`;
     const when =
-      nextRound?.startsAt && !nextRound.finished
+      IS_MATCH && nextRound?.startsAt && !nextRound.finished
         ? new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(nextRound.startsAt)
         : undefined;
     return (
@@ -304,21 +311,25 @@ export default function App() {
 
   // A later game is live or about to start. Unless the viewer declines, the page opens it by itself.
   const nextUpBanner = () => {
-    if (!nextUp || !nextUpRound || preview) return null;
-    const n = rounds.indexOf(nextUpRound) + 1;
+    const board = nextUp?.board;
+    if (!nextUp || (!nextUpRound && !board) || preview) return null;
     const now = Date.now();
-    const started = !!nextUpRound.ongoing || (nextUpRound.startsAt ?? Infinity) <= now;
+    // In the match it is a game of the match; in an event, the next game of the player being followed.
+    const started = board ? stateOf(board) === 'live' : !!nextUpRound?.ongoing || (nextUpRound?.startsAt ?? Infinity) <= now;
+    const said = board
+      ? (started ? t.followedStarted : t.followedSoon).replace('{names}', `${shortName(board.white)} – ${shortName(board.black)}`)
+      : (started ? t.nextStarted : t.nextSoon).replace('{n}', String(rounds.findIndex(r => r.id === nextUp.roundId) + 1));
     const left = Math.min(AUTO_SWITCH_SEC, Math.max(0, AUTO_SWITCH_SEC - Math.floor((now - nextUp.since) / 1000)));
     // The page never moves to another game by itself while the viewer is exploring.
     const counting = followLatest && atLiveEdge && !line;
     return (
       <div className="banner nextup" role="status">
         <span>
-          <b>{(started ? t.nextStarted : t.nextSoon).replace('{n}', String(n))}</b>
+          <b>{said}</b>
           {counting && <span className="muted"> · {t.switchingIn.replace('{s}', String(left))}</span>}
         </span>
         <span className="nextup-actions">
-          <button className="btn" onClick={() => goToRound(nextUp.roundId)}>
+          <button className="btn" onClick={() => (board ? useEvent.getState().open(board, 'manual', useEvent.getState().anchor) : goToRound(nextUp.roundId))}>
             {t.goToGame}
           </button>
           <button className="btn ghost" onClick={stayHere}>
@@ -436,17 +447,21 @@ export default function App() {
           {nextUpBanner() ?? resultBanner()}
           {revealed === 0 && !resultVisible && !paused && !preview && !line && <div className="banner">{t.notStarted}</div>}
           {/* The site's own estimate of the next move of the game, whatever the board is showing. */}
-          {!preview && guessFen && (
+          {/* It was fitted on slow games between the strongest players, so it says nothing about rapid and blitz. */}
+          {IS_MATCH && !preview && guessFen && (
             <Suspense fallback={null}>
               <ModelEstimate game={game} fen={guessFen} evaluation={evaluation} />
             </Suspense>
           )}
         </>
       ) : (
-        <div className="board-skeleton">{loadError ? t.loadError : ''}</div>
+        <div className="board-skeleton">{loadError ? t.loadError : IS_MATCH ? '' : <NoBoardYet />}</div>
       )}
     </section>
   );
+
+  // A list takes the place of the board and of the column beside it. The broadcast stays where it is, and goes on.
+  const listView = view === 'games' ? <GamesView /> : view === 'turkish' ? <TurkishView /> : view === 'favourites' ? <FavouritesView /> : null;
 
   // The left column is there on a wide window unless the viewer has closed it; closed, its parts are in the tabs.
   const threeColumns = wide && view === 'live' && !settings.leftHidden;
@@ -455,7 +470,8 @@ export default function App() {
     leftToggled.current = true;
     setSetting('leftHidden', hidden);
   };
-  const tabs = threeColumns ? TABS_BESIDE : TABS_ALONE;
+  // An event has its own page of games; the match has its list in a tab.
+  const tabs = (threeColumns ? TABS_BESIDE : TABS_ALONE).filter(id => IS_MATCH || id !== 'match');
   // A tab that this layout does not have (guessing, once it has its own column) shows the first one.
   const openTab = tabs.includes(tab) ? tab : 'analysis';
   const winChance = game && fen && <WinChance game={game} evaluation={evaluation} />;
@@ -484,21 +500,8 @@ export default function App() {
     </aside>
   );
 
-  const sideColumn = (
-    <section className="side-col" style={{ ...(videoHeight ? { '--video-h': `${videoHeight}px` } : {}), '--panel-min': `${panelLeast(panelParts)}px` } as React.CSSProperties}>
-      <StreamPanel live={view === 'live'} />
-      {!isMobile && !settings.streamHidden && !videoCovered && (
-        <div
-          className="hsplit"
-          role="separator"
-          aria-orientation="horizontal"
-          aria-label={t.resizeVideo}
-          title={t.resizeVideoTitle}
-          onPointerDown={startVideoDrag}
-          // back to automatic: as large as its width allows, less when the moves need the room
-          onDoubleClick={() => setSetting('videoHeight', 0)}
-        />
-      )}
+  const panel = (
+    <>
       <div className="tabs" role="tablist">
         {tabs.map(id => (
           // "Stockfish" is a name: without the language mark Turkish capitals would make it "STOCKFİSH"
@@ -527,13 +530,33 @@ export default function App() {
         {openTab === 'match' && <MatchPanel />}
         {openTab === 'settings' && <SettingsPanel />}
       </div>
+    </>
+  );
+
+  const sideColumn = (
+    <section className="side-col" style={{ ...(videoHeight ? { '--video-h': `${videoHeight}px` } : {}), '--panel-min': `${panelLeast(panelParts)}px` } as React.CSSProperties}>
+      <StreamPanel live={view === 'live'} />
+      {!isMobile && !settings.streamHidden && !videoCovered && (
+        <div
+          className="hsplit"
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label={t.resizeVideo}
+          title={t.resizeVideoTitle}
+          onPointerDown={startVideoDrag}
+          // back to automatic: as large as its width allows, less when the moves need the room
+          onDoubleClick={() => setSetting('videoHeight', 0)}
+        />
+      )}
+      {listView ? <OpenGame /> : panel}
     </section>
   );
 
   return (
-    <div className="app">
+    <div className={`app ${IS_MATCH ? '' : 'event'}`}>
       <Header squares={squares} />
-      <main className={`layout ${threeColumns ? 'three' : ''}`} ref={layoutRef} style={layoutStyle}>
+      {!IS_MATCH && <QuickBar />}
+      <main className={`layout ${threeColumns ? 'three' : ''} ${listView ? 'listing' : ''}`} ref={layoutRef} style={layoutStyle}>
         {threeColumns && leftColumn}
         {leftClosed && (
           <button type="button" className="left-toggle closed" aria-expanded="false" aria-label={t.showLeft} title={t.showLeft} onClick={() => toggleLeft(false)}>
@@ -542,10 +565,11 @@ export default function App() {
             </svg>
           </button>
         )}
-        {boardColumn}
+        {listView ?? boardColumn}
         {!isMobile && <div className="divider" onPointerDown={startDrag} role="separator" aria-orientation="vertical" />}
         {sideColumn}
       </main>
+      {!IS_MATCH && isMobile && <ViewNav bottom />}
       <footer className="foot">
         {t.footer}{' '}
         <a href={REPO_URL} target="_blank" rel="noreferrer" onClick={() => trackOutbound(REPO_URL)}>

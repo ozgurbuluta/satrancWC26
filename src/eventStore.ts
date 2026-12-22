@@ -229,12 +229,25 @@ const readTour = async (id: string) => {
   }
 };
 
+/** A board on which nothing has happened keeps its object, so what shows it is not drawn again every few seconds. */
+const unchanged = (was: Board | undefined, b: Board): boolean =>
+  !!was &&
+  was.fen === b.fen &&
+  was.result === b.result &&
+  was.no === b.no &&
+  was.white.clock === b.white.clock &&
+  was.black.clock === b.black.clock &&
+  was.white.name === b.white.name &&
+  was.black.name === b.black.name &&
+  Math.abs((was.movedAt ?? 0) - (b.movedAt ?? 0)) < 3 * SECOND;
+
 const readRound = async (roundId: string, tourId: string, firstBoard: number) => {
   try {
     const data = await getRoundJson(roundId);
     const now = Date.now();
     const s = useEvent.getState();
-    const boards = boardsFrom(data, tourId, firstBoard, now);
+    const before = new Map(s.boards[roundId]?.map(b => [b.id, b]));
+    const boards = boardsFrom(data, tourId, firstBoard, now).map(b => (unchanged(before.get(b.id), b) ? before.get(b.id)! : b));
     const extra = { ...s.extra };
     let more = false;
     for (const p of boards.flatMap(b => [b.white, b.black])) {
@@ -358,6 +371,8 @@ export const startEvent = () => {
       working = false;
     }
     openFirst();
+    // Until the first board is there, the next thing is asked for as soon as the last one has been answered.
+    if (!useEvent.getState().ready && !useEvent.getState().failed) void step();
   };
   void step();
   window.setInterval(() => void step(), 300);

@@ -1,7 +1,59 @@
+import { IS_MATCH } from '../config';
+import { useFavourites } from '../favourites';
 import { useNow, useT } from '../hooks';
 import { formatCountdown } from '../lib/format';
-import { useStore } from '../store';
+import { useStore, type View } from '../store';
+import { useFirstStart } from './EventViews';
 import { GamesDrawer, MatchStrip } from './GamesMenu';
+
+/** Outlines of the four views, for the bar at the bottom of a phone. */
+const ICONS: Record<View, React.ReactNode> = {
+  live: <path d="M4 4h16v16H4zM12 4v16M4 12h16" />,
+  games: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />,
+  turkish: <path d="M6 21V4M6 5h12l-3 4 3 4H6" />,
+  favourites: <path d="M12 3.600l2.600 5.300 5.800.800-4.200 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800L3.600 9.700l5.800-.800z" />,
+};
+
+/** The four views of an event. The broadcast goes on whichever is open. */
+export function ViewNav({ bottom = false }: { bottom?: boolean }) {
+  const t = useT();
+  const view = useStore(s => s.view);
+  const setView = useStore(s => s.setView);
+  const stars = useFavourites(s => s.players.length);
+  const items: [View, string][] = [
+    ['live', t.navBoard],
+    ['games', t.navGames],
+    ['turkish', bottom ? t.navTurkishShort : t.navTurkish],
+    ['favourites', t.navFavourites],
+  ];
+  return (
+    <nav className={bottom ? 'bottomnav' : 'viewnav'} aria-label={t.views}>
+      {items.map(([id, label]) => (
+        <button key={id} type="button" className={view === id ? 'active' : ''} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}>
+          {bottom && (
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true" focusable="false">
+              {ICONS[id]}
+            </svg>
+          )}
+          <span>{label}</span>
+          {id === 'favourites' && stars > 0 && <i className="nav-count">{stars}</i>}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/** Until the first round of an event starts. */
+function UntilFirst() {
+  const t = useT();
+  const first = useFirstStart();
+  if (!first) return null;
+  return (
+    <span className="pill soon">
+      <span className="lbl">{t.startsIn}</span> <b>{formatCountdown(first - Date.now())}</b>
+    </span>
+  );
+}
 
 /** `squares`: there is room for one square per game in the bar. Without them the full list is one button away. */
 export function Header({ squares = false }: { squares?: boolean }) {
@@ -14,7 +66,7 @@ export function Header({ squares = false }: { squares?: boolean }) {
   const resultVisible = useStore(s => s.resultVisible);
   const paused = useStore(s => s.paused);
 
-  const words = t.title.split(' ');
+  const words = (IS_MATCH ? t.title : t.eventTitle).split(' ');
   const titleHalves = [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')];
   const roundIdx = rounds.findIndex(r => r.id === roundId);
   const round = rounds[roundIdx];
@@ -22,7 +74,8 @@ export function Header({ squares = false }: { squares?: boolean }) {
   const now = useNow(1000, waiting);
 
   let status: React.ReactNode = null;
-  if (paused) status = <span className="pill paused">⏸ {t.pausedPill}</span>;
+  if (!IS_MATCH && !roundId) status = <UntilFirst />;
+  else if (paused) status = <span className="pill paused">⏸ {t.pausedPill}</span>;
   else if (resultVisible) status = <span className="pill done">{t.finished}</span>;
   else if (revealed > 0)
     status = (
@@ -41,7 +94,7 @@ export function Header({ squares = false }: { squares?: boolean }) {
 
   return (
     <header className="top">
-      <GamesDrawer compact={squares} />
+      {IS_MATCH && <GamesDrawer compact={squares} />}
       <div className="brand">
         {/* The site's own mark: a knight, drawn for it. */}
         <svg className="logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
@@ -57,11 +110,11 @@ export function Header({ squares = false }: { squares?: boolean }) {
           <h1>
             <span>{titleHalves[0]}</span> <span>{titleHalves[1]}</span>
           </h1>
-          <p>{t.location}</p>
+          <p>{IS_MATCH ? t.location : t.eventLocation}</p>
         </div>
       </div>
 
-      <MatchStrip squares={squares} />
+      {IS_MATCH ? <MatchStrip squares={squares} /> : <ViewNav />}
 
       <div className="top-right">
         {status}
