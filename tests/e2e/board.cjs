@@ -1,6 +1,6 @@
 // The board and the workspace in a real browser: one board that is never
 // rebuilt, moves of the viewer's own with the engine following, the way back
-// to live, prediction kept in its tab, promotion, puzzles, the game list and
+// to live, prediction kept in its tab, promotion, the game list and
 // the broadcast dropdown, at desktop and phone size.
 //
 // Not part of CI (it needs a browser). To run it:
@@ -13,7 +13,6 @@ const TOUR = 'qfkdt8mn';
 const TAG = "120'/40m + 30'/end, 30/move from move 41";
 const LINE = ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6', 'O-O', 'Be7', 'Re1', 'b5'];
 const QGD = ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Be7'];
-const MATE2 = { id: 'tstM2', fen: '8/3RRp2/5kp1/8/3P1P1p/8/6rr/5K2 w - - 1 1', lastMove: 'g7f6', solution: ['e7f7', 'f6e6', 'd4d5'], rating: 1303, themes: ['mateIn2'] };
 
 const out = process.argv[2] || '.';
 const results = [];
@@ -65,7 +64,6 @@ const pgn = (round, id, sans, result, opts = {}) => {
       const cors = { 'access-control-allow-origin': '*' };
       const json = body => route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
       const text = body => route.fulfill({ status: 200, contentType: 'application/x-chess-pgn', headers: cors, body });
-      if (u.pathname.startsWith('/api/puzzle/')) return json({ game: { pgn: '' }, puzzle: MATE2 });
       if (u.pathname === `/api/broadcast/${TOUR}`) return json({ tour: { id: TOUR, name: 'Test', slug: 't', url: '', info: {} }, rounds, defaultRoundId: 'rrrrrrr3' });
       if (u.pathname === `/api/broadcast/${TOUR}.pgn`) return text(g1 + g2 + g3());
       if (u.pathname.endsWith('rrrrrrr3.pgn')) return text(g3());
@@ -434,30 +432,6 @@ const pgn = (round, id, sans, result, opts = {}) => {
     check('the board was never rebuilt for it', s.sameBoard, JSON.stringify(s));
     check('a game set up from a position shows no invented clock', /–:––/.test(await page.locator('.board-col .clock').first().innerText()), await page.locator('.board-col .clock').first().innerText());
     check('no page errors with promotion', errors.length === 0, errors.join(' | '));
-    await ctx.close();
-  }
-
-  // ---- 5. a puzzle: the solver's move and the reply on one board
-  {
-    const { ctx, page, errors } = await open({ path: '/#bulmaca', wait: '.puzzle-col cg-board piece' });
-    await watch(page, '.puzzle-col');
-    await click(page, 'e7', 'white', '.puzzle-col');
-    await click(page, 'f7', 'white', '.puzzle-col');
-    await page.waitForTimeout(1300);
-    let s = await seen(page, '.puzzle-col');
-    check('the right move and the reply are played on the same board', s.sameBoard && /king/.test((await pieceAt(page, 'e6', '.puzzle-col')) || ''), JSON.stringify(s));
-    check('only the pieces that move are animated: the rook, then the king', s.animated <= 2 && s.added === 0, JSON.stringify(s));
-    check('every other piece is the node it was (one pawn was captured)', s.piecesKept === s.piecesBefore - 1, `${s.piecesKept} of ${s.piecesBefore}`);
-    await page.locator('.move-input input').fill('d5');
-    await page.locator('.move-input input').press('Enter');
-    await page.waitForTimeout(600);
-    s = await seen(page, '.puzzle-col');
-    check('the mating move finishes it, still on the same board', s.sameBoard && /Çözdün/.test(await page.locator('.feedback').innerText()), JSON.stringify(s));
-    await page.locator('.puzzle-actions button', { hasText: 'Baştan' }).click();
-    await page.waitForTimeout(500);
-    s = await seen(page, '.puzzle-col');
-    check('starting over shows the first position at once, with nothing flying', s.sameBoard && s.animated === 0 && /rook/.test((await pieceAt(page, 'e7', '.puzzle-col')) || ''), JSON.stringify(s));
-    check('no page errors in the puzzle', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
 

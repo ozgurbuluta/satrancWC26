@@ -23,7 +23,6 @@ address, not to this site.
 | `/api/broadcast/{tour}` | on load, then every 60 s | the round list, to notice the next game |
 | `/api/broadcast/{tour}.pgn` | on load, then every 3 min | the earlier games of the match |
 | `/api/cloud-eval` | once per position shown, kept for the visit | evaluation lookup |
-| `/api/puzzle/…` | one per puzzle, in the puzzle corner | |
 | `explorer.lichess.ovh/masters` | once per position, in Benzer and Tahmin | another host with its own limits |
 
 ## The limits
@@ -72,7 +71,7 @@ request of its own.
 ### Step 1: one shared cool-off after any 429
 
 **Shared.** A 429 from Lichess on any request (stream, poll, round list,
-earlier games, evaluation lookup, puzzle) starts one cool-off for all of
+earlier games, evaluation lookup) starts one cool-off for all of
 them. While it lasts the page starts no request to Lichess at all: no poll,
 no stream attempt, no lookup. A stream that is already open is left as it
 is, since keeping it open is not a new request.
@@ -117,9 +116,8 @@ the page will try again. While polling it says that moves arrive a few
 seconds late, and that closing other tabs of the site brings the live
 connection back. Neither is described as a broken connection.
 
-**Evaluation and puzzles during a cool-off.** The engine in the browser
-evaluates, and the puzzle corner uses its built-in set. Both already work
-this way when Lichess cannot be reached.
+**Evaluation during a cool-off.** The engine in the browser evaluates. It
+already works this way when Lichess cannot be reached.
 
 **Not refusals.** Network drops and server errors keep today's quick
 reconnect, with its ceiling of 8 s. Nothing has asked the page to slow down

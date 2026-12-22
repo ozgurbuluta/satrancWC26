@@ -2426,118 +2426,6 @@ cg-board square.selected {
   color: var(--bad-text);
 }
 
-/* ---------- puzzles ---------- */
-
-/* No evaluation bar here, so the board would grow; leave room for the status line, buttons and the move box. */
-.puzzle-col {
-  width: min(100%, max(320px, calc(100dvh - 318px)));
-}
-
-.puzzle-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  font-size: 15px;
-}
-
-.puzzle-head .muted {
-  margin-left: auto;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.turn-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--white-piece);
-  box-shadow: 0 0 0 1px var(--piece-edge);
-}
-
-.turn-dot.black {
-  background: var(--black-piece);
-  box-shadow: none;
-}
-
-.feedback {
-  min-height: 42px;
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--panel-2);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.fb-wrong {
-  background: var(--bad-bg);
-  color: var(--bad-text);
-}
-
-.fb-correct,
-.fb-solved,
-.fb-solved_first {
-  background: var(--ok-bg);
-  color: var(--ok-text);
-}
-
-.fb-revealed {
-  background: var(--violet-bg);
-  color: var(--violet-text);
-}
-
-.puzzle-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.puzzle-actions .btn {
-  height: 40px;
-  padding: 0 14px;
-  font-size: 13.5px;
-}
-
-.puzzle-actions .btn:last-child {
-  margin-left: auto;
-}
-
-.puzzle-actions .btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.puzzle-panel {
-  padding: 12px;
-}
-
-.puzzle-panel section {
-  margin-bottom: 16px;
-}
-
-.puzzle-panel h3 {
-  margin: 0 0 8px;
-  font-size: 13.5px;
-  font-weight: 700;
-}
-
-.back-to-match {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 14px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--panel-2);
-  font-weight: 700;
-  font-size: 13.5px;
-}
-
-.back-to-match:hover {
-  background: var(--panel-3);
-}
-
 .chips.wrap {
   flex-wrap: wrap;
   overflow: visible;
@@ -2546,38 +2434,6 @@ cg-board square.selected {
 .chip:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin: 0;
-}
-
-.stats div {
-  padding: 8px 6px;
-  border-radius: 8px;
-  background: var(--panel-2);
-  text-align: center;
-}
-
-.stats dt {
-  font-size: 11.5px;
-  color: var(--muted);
-}
-
-.stats dd {
-  margin: 2px 0 0;
-  font-size: 20px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.pz-line {
-  margin: 0;
-  font-weight: 600;
-  line-height: 1.7;
 }
 
 /* ---------- guess the move ---------- */
@@ -2864,22 +2720,6 @@ cg-board square.selected {
   height: 40px;
   padding: 0 12px;
   font-size: 13.5px;
-}
-
-.puzzle-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.puzzle-top .back-to-match {
-  margin-bottom: 0;
-}
-
-.puzzle-top .share-panel {
-  flex-basis: 100%;
 }
 
 /* ---------- footer ---------- */
@@ -4405,14 +4245,6 @@ body {
     flex: 1;
     min-height: 40px;
     padding: 7px 8px;
-  }
-
-  .puzzle-col {
-    padding-top: 4px;
-  }
-
-  .stats {
-    grid-template-columns: repeat(2, 1fr);
   }
 
   .top-right {

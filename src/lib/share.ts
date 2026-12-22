@@ -1,18 +1,15 @@
 // Links a visitor can pass on.
 //
 // A shared link is built from nothing but the public address and two small
-// numbers (or the puzzle corner's fragment). It is never derived from the
-// address in the browser, so whatever that address carries (an own-visit
-// marker, a test flag, where the visitor came from, a test broadcast) cannot
-// travel with it.
+// numbers. It is never derived from the address in the browser, so whatever
+// that address carries (an own-visit marker, a test flag, where the visitor
+// came from, a test broadcast) cannot travel with it.
 
 /** Largest values a link may carry; the same bounds apply when a link is read. */
 export const MAX_GAME_NO = 40;
 export const MAX_PLY = 600;
-export const PUZZLES_FRAGMENT = '#bulmaca';
 
 export interface ShareTarget {
-  view: 'live' | 'puzzles';
   /** 1-based game number of the match. */
   gameNo?: number;
   /** Half-moves played in the position to show (0 is the starting position). */
@@ -40,13 +37,12 @@ export const shareBase = (publicUrl: string | undefined, own: { origin: string; 
 };
 
 /**
- * The link for what is on screen: one game and one position of it, or the
- * puzzle corner. Out-of-range or missing numbers are left out rather than
- * guessed, and a position without its game is never linked.
+ * The link for what is on screen: one game and one position of it.
+ * Out-of-range or missing numbers are left out rather than guessed, and a
+ * position without its game is never linked.
  */
 export const buildShareUrl = (target: ShareTarget, publicUrl: string | undefined, own: { origin: string; basePath: string }): string => {
   const base = shareBase(publicUrl, own);
-  if (target.view === 'puzzles') return base + PUZZLES_FRAGMENT;
   if (!inRange(target.gameNo, 1, MAX_GAME_NO)) return base;
   const query = new URLSearchParams({ parti: String(target.gameNo) });
   if (inRange(target.ply, 0, MAX_PLY)) query.set('hamle', String(target.ply));

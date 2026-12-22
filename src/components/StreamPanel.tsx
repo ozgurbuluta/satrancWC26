@@ -6,7 +6,7 @@ import { pickVideo } from '../lib/streams';
 import { selectRoundNo, useStore } from '../store';
 import { CatchUpBar } from './CatchUpBar';
 
-/** `live` is false in the puzzle corner: the video stays, the controls that act on the live board go. */
+/** `live` is false in the views without the board: the video stays, the controls that act on the board go. */
 export function StreamPanel({ live = true }: { live?: boolean }) {
   const t = useT();
   const streamId = useStore(s => s.settings.streamId);

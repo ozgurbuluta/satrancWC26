@@ -28,8 +28,6 @@ const ChartsPanel = lazy(() => import('./components/ChartsPanel').then(m => ({ d
 const PredictPanel = lazy(() => import('./components/PredictPanel').then(m => ({ default: m.PredictPanel })));
 // The model's tables are a few hundred KB: they come after the page, not with it.
 const ModelEstimate = lazy(() => import('./components/ModelEstimate').then(m => ({ default: m.ModelEstimate })));
-const PuzzleBoard = lazy(() => import('./components/PuzzleView').then(m => ({ default: m.PuzzleBoard })));
-const PuzzlePanel = lazy(() => import('./components/PuzzleView').then(m => ({ default: m.PuzzlePanel })));
 
 type Tab = 'analysis' | 'predict' | 'similar' | 'charts' | 'match' | 'settings';
 /** Beside the board there is a column for guessing the move; without that column it is a tab. */
@@ -68,8 +66,6 @@ export default function App() {
   const goToRound = useStore(s => s.goToRound);
   const stayHere = useStore(s => s.stayHere);
   const view = useStore(s => s.view);
-  const setView = useStore(s => s.setView);
-  const movesWhenLeft = useStore(s => s.movesWhenLeft);
   const analysis = useStore(s => s.analysis);
   const analysisMove = useStore(s => s.analysisMove);
   const closeAnalysis = useStore(s => s.closeAnalysis);
@@ -155,7 +151,7 @@ export default function App() {
   // Keyboard navigation, and unlock audio on the first interaction.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // the shortcuts drive the live game; the puzzle corner has its own buttons
+      // the shortcuts drive the board; another view has nothing for them to act on
       if (useStore.getState().view !== 'live') return;
       const shortcut = shortcutFor(e, !!document.querySelector('.promo'));
       if (!shortcut) return;
@@ -346,7 +342,7 @@ export default function App() {
         compact={compact}
         panelHost={shareSlot}
         // the position on the board, which is never beyond what this viewer has been shown
-        target={{ view: 'live', gameNo: roundNo, ply: shown }}
+        target={{ gameNo: roundNo, ply: shown }}
         describe={(shown === 0 ? t.shareGame : t.sharePosition).replace('{g}', String(roundNo)).replace('{m}', String(Math.ceil(shown / 2)))}
       />
     );
@@ -503,45 +499,34 @@ export default function App() {
           onDoubleClick={() => setSetting('videoHeight', 0)}
         />
       )}
-      {view === 'puzzles' ? (
-        <div className="tab-body">
-          <Suspense fallback={<p className="muted pad">{t.loading}</p>}>
-            {/* While paused nothing about the game is hinted at, not even that a move was played. */}
-            <PuzzlePanel onBack={() => setView('live')} newMove={!paused && !resultVisible && movesWhenLeft >= 0 && revealed > movesWhenLeft} />
-          </Suspense>
-        </div>
-      ) : (
-        <>
-          <div className="tabs" role="tablist">
-            {tabs.map(id => (
-              // "Stockfish" is a name: without the language mark Turkish capitals would make it "STOCKFİSH"
-              <button key={id} role="tab" aria-selected={openTab === id} className={openTab === id ? 'active' : ''} onClick={() => setTab(id)} lang={id === 'analysis' ? 'en' : undefined}>
-                {tabLabel(id)}
-              </button>
-            ))}
-          </div>
-          <div className="tab-body">
-            {openTab === 'analysis' && game && fen && (
-              <>
-                {/* The engine's lines, and the moves of the game under them. */}
-                {/* on a narrow window, where there is no left column at all, the win chance leads this tab */}
-                {!wide && winChance}
-                <EngineCard game={game} fen={fen} shown={shown} evaluation={evaluation} inLine={inLine} />
-                <MovesPanel game={game} shown={shown} lineFrom={inLine && line ? line.rootPly : undefined} />
-              </>
-            )}
-            {/* with the left column closed, its first two cards are this tab: win chance, then guessing */}
-            {openTab === 'predict' && leftClosed && winChance}
-            {openTab === 'predict' && predictPanel}
-            <Suspense fallback={<p className="muted pad">{t.loading}</p>}>
-              {openTab === 'similar' && game && gameFen && <SimilarPanel game={game} fen={gameFen} shown={shown} />}
-              {openTab === 'charts' && game && <ChartsPanel game={game} shown={shown} withTime={!threeColumns} />}
-            </Suspense>
-            {openTab === 'match' && <MatchPanel />}
-            {openTab === 'settings' && <SettingsPanel />}
-          </div>
-        </>
-      )}
+      <div className="tabs" role="tablist">
+        {tabs.map(id => (
+          // "Stockfish" is a name: without the language mark Turkish capitals would make it "STOCKFİSH"
+          <button key={id} role="tab" aria-selected={openTab === id} className={openTab === id ? 'active' : ''} onClick={() => setTab(id)} lang={id === 'analysis' ? 'en' : undefined}>
+            {tabLabel(id)}
+          </button>
+        ))}
+      </div>
+      <div className="tab-body">
+        {openTab === 'analysis' && game && fen && (
+          <>
+            {/* The engine's lines, and the moves of the game under them. */}
+            {/* on a narrow window, where there is no left column at all, the win chance leads this tab */}
+            {!wide && winChance}
+            <EngineCard game={game} fen={fen} shown={shown} evaluation={evaluation} inLine={inLine} />
+            <MovesPanel game={game} shown={shown} lineFrom={inLine && line ? line.rootPly : undefined} />
+          </>
+        )}
+        {/* with the left column closed, its first two cards are this tab: win chance, then guessing */}
+        {openTab === 'predict' && leftClosed && winChance}
+        {openTab === 'predict' && predictPanel}
+        <Suspense fallback={<p className="muted pad">{t.loading}</p>}>
+          {openTab === 'similar' && game && gameFen && <SimilarPanel game={game} fen={gameFen} shown={shown} />}
+          {openTab === 'charts' && game && <ChartsPanel game={game} shown={shown} withTime={!threeColumns} />}
+        </Suspense>
+        {openTab === 'match' && <MatchPanel />}
+        {openTab === 'settings' && <SettingsPanel />}
+      </div>
     </section>
   );
 
@@ -557,13 +542,7 @@ export default function App() {
             </svg>
           </button>
         )}
-        {view === 'puzzles' ? (
-          <Suspense fallback={<section className="board-col" />}>
-            <PuzzleBoard />
-          </Suspense>
-        ) : (
-          boardColumn
-        )}
+        {boardColumn}
         {!isMobile && <div className="divider" onPointerDown={startDrag} role="separator" aria-orientation="vertical" />}
         {sideColumn}
       </main>

@@ -45,7 +45,7 @@ const hostname: Rule = { hostname: true };
 
 /** Every event this site can record, with every property it may carry. */
 export const EVENTS: Record<string, Schema> = {
-  view_open: { view: oneOf('live', 'puzzles') },
+  view_open: { view: oneOf('live') },
   tab_open: { tab: oneOf('analysis', 'predict', 'similar', 'charts', 'match', 'settings') },
   game_select: { how: oneOf('manual', 'auto'), game_no: int(1, 40), board: int(1, 20) },
   next_game_dismiss: {},
@@ -69,24 +69,18 @@ export const EVENTS: Record<string, Schema> = {
     value: oneOf('tr', 'en', 'true', 'false'),
   },
   outbound_click: { link_domain: hostname },
-  share_link: { kind: oneOf('position', 'puzzles'), copied: bool },
+  share_link: { kind: oneOf('position'), copied: bool },
   feed_fallback: {},
   analysis_start: { from: oneOf('newest', 'earlier') },
   guess_mode: { on: bool },
   guess_result: { hit: bool, quality: oneOf('best', 'good', 'inaccuracy', 'mistake', 'blunder', 'unknown') },
-  puzzle_start: { source: oneOf('daily', 'lichess', 'builtin'), theme: oneOf('mix', 'mateIn1', 'mateIn2', 'short', 'endgame') },
-  puzzle_end: {
-    result: oneOf('first_try', 'solved', 'revealed', 'skipped'),
-    rating_band: oneOf('under_1200', '1200_1599', '1600_1999', '2000_plus', 'unknown'),
-    hint_used: bool,
-  },
 };
 
 /** Properties that ride on every event. */
 export const CONTEXT: Schema = {
   page_lang: oneOf('tr', 'en'),
   layout: oneOf('phone', 'desktop'),
-  view: oneOf('live', 'puzzles'),
+  view: oneOf('live'),
   game_no: int(1, 40),
   game_state: oneOf('upcoming', 'live', 'finished', 'paused'),
   traffic_type: oneOf('internal', 'test'),

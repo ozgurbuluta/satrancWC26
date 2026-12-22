@@ -13,8 +13,6 @@ export function Header({ squares = false }: { squares?: boolean }) {
   const revealed = useStore(s => s.revealed);
   const resultVisible = useStore(s => s.resultVisible);
   const paused = useStore(s => s.paused);
-  const view = useStore(s => s.view);
-  const setView = useStore(s => s.setView);
 
   const words = t.title.split(' ');
   const titleHalves = [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')];
@@ -64,15 +62,6 @@ export function Header({ squares = false }: { squares?: boolean }) {
       </div>
 
       <MatchStrip squares={squares} />
-
-      <nav className="viewnav" aria-label={t.title}>
-        <button className={view === 'live' ? 'active' : ''} aria-current={view === 'live' ? 'page' : undefined} onClick={() => setView('live')}>
-          {t.viewLive}
-        </button>
-        <button className={view === 'puzzles' ? 'active' : ''} aria-current={view === 'puzzles' ? 'page' : undefined} onClick={() => setView('puzzles')}>
-          {t.viewPuzzles}
-        </button>
-      </nav>
 
       <div className="top-right">
         {status}

@@ -54,7 +54,7 @@ export function ShareButton({ target, describe, compact = false, panelHost }: Pr
     }
     const copied = await copyText(url);
     setShared({ url, label: describe, copied });
-    track('share_link', { kind: target.view === 'puzzles' ? 'puzzles' : 'position', copied });
+    track('share_link', { kind: 'position', copied });
   };
 
   const copyAgain = async () => {

@@ -85,7 +85,7 @@ credentials in paths and query strings and a browser that refuses storage.
 | `traffic_type` | `internal` or `test`, when set |
 | `embed` | `framed` when shown inside another page, else `direct` |
 | `referrer_domain` | host the embedding page says the visitor came from |
-| `view` | `live`, `puzzles` |
+| `view` | `live` |
 
 ## Events
 
@@ -93,7 +93,7 @@ credentials in paths and query strings and a browser that refuses storage.
 |---|---|---|
 | `$pageview` | the page loads | |
 | `$pageleave` | leaving the page: time on page | |
-| `view_open` | switching between the match and the puzzle corner | `view`: `live`, `puzzles` |
+| `view_open` | switching to another view | `view`: `live` |
 | `tab_open` | a tab is opened | `tab`: `analysis`, `predict`, `similar`, `charts`, `match`, `settings` |
 | `game_select` | another game is opened | `how`: `manual` or `auto`, `game_no` (or `board` on tie-break days) |
 | `next_game_dismiss` | "Burada kal" on the next-game announcement | |
@@ -115,19 +115,17 @@ credentials in paths and query strings and a browser that refuses storage.
 | `analysis_start` | the viewer plays a first move of their own on the main board | `from`: `newest`, `earlier` |
 | `guess_mode` | guess mode is switched on or off | `on` |
 | `guess_result` | a guess is settled by the move that was played | `hit`, `quality` (currently always `unknown`) |
-| `puzzle_start` | a puzzle is shown | `source`: `daily`, `lichess`, `builtin`; `theme`: `mix`, `mateIn1`, `mateIn2`, `short`, `endgame` |
-| `share_link` | the share button is pressed | `kind`: `position`, `puzzles`; `copied`: whether the browser allowed the copy |
-| `puzzle_end` | a puzzle is finished or left | `result`: `first_try`, `solved`, `revealed`, `skipped`; `rating_band`; `hint_used` |
+| `share_link` | the share button is pressed | `kind`: `position`; `copied`: whether the browser allowed the copy |
 
 ## Questions these answer
 
 - Where visitors come from: `$referring_domain` and `referrer_domain` on `$pageview`.
 - What they open: `tab_open`, `game_select`, `stream_select`.
 - What they use: the `pause_*` events, `sync_delay_set`, `similar_*`,
-  `chart_jump`, `setting_change`, `guess_*`, `puzzle_*`.
+  `chart_jump`, `setting_change`, `guess_*`.
 
-Moves, positions and puzzle ids are never part of an event: a guess is
-recorded as right or wrong, a puzzle as its rating band and how it ended.
+Moves and positions are never part of an event: a guess is recorded as
+right or wrong.
 A shared link is recorded as its kind and whether copying worked. The link
 itself, the game number and the move are not sent.
 - How long they stay: `$pageleave`, split by `game_state`.

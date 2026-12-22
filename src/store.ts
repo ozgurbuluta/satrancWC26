@@ -139,6 +139,9 @@ export interface Preview {
   label: string;
 }
 
+/** The views of the page. The broadcast is beside all of them. */
+export type View = 'live';
+
 interface State {
   tour?: TournamentInfo['tour'];
   rounds: RoundInfo[];
@@ -174,10 +177,8 @@ interface State {
   peekedPly: number | null;
   /** The viewer chose to see the video even though the board is paused. */
   streamUncovered: boolean;
-  /** The live match, or the puzzle corner. The match keeps running underneath either way. */
-  view: 'live' | 'puzzles';
-  /** Moves visible when the viewer left for the puzzles, to tell them later that something happened. */
-  movesWhenLeft: number;
+  /** What the page shows beside the broadcast. The open game keeps running underneath in every view. */
+  view: View;
   /** Follow the match: open the next game by itself when it starts. */
   followLatest: boolean;
   /** A newer game is live or about to start. `since` restarts the short countdown before it opens. */
@@ -211,7 +212,7 @@ interface State {
   /** Show the engine for the current move; that move can then no longer be guessed. */
   peekEngine: () => void;
   setStreamUncovered: (v: boolean) => void;
-  setView: (v: 'live' | 'puzzles') => void;
+  setView: (v: View) => void;
   /** Open the game announced in `nextUp` (or any round) and keep following the match. */
   goToRound: (id: string) => void;
   /** Dismiss the announcement and stay on this game. */
@@ -602,8 +603,7 @@ export const useStore = create<State>((set, get) => {
     guessLog: readJson<Record<string, GuessEntry[]>>(GUESS_KEY, {}),
     peekedPly: null,
     streamUncovered: false,
-    view: window.location.hash === '#bulmaca' ? 'puzzles' : 'live',
-    movesWhenLeft: -1, // unknown until the viewer switches views themselves
+    view: 'live',
     followLatest: true,
     nextUp: null,
     // Stream synchronization was removed. Old saved delays must not silently hold back the board.
@@ -825,14 +825,8 @@ export const useStore = create<State>((set, get) => {
 
     setView: v => {
       if (get().view === v) return;
-      set({ view: v, movesWhenLeft: get().revealed, preview: null });
+      set({ view: v, preview: null });
       track('view_open', { view: v });
-      try {
-        // keeps the address shareable and the back button out of it
-        window.history.replaceState(null, '', v === 'puzzles' ? '#bulmaca' : window.location.pathname + window.location.search);
-      } catch {
-        // a sandboxed or odd environment: the view still switches
-      }
     },
 
     setStreamUncovered: v => {
