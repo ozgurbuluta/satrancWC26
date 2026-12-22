@@ -30,6 +30,26 @@ export interface KnownPlayer {
 export const KNOWN_PLAYERS: Record<string, KnownPlayer> = {
   '46616543': { name: 'Gukesh Dommaraju', short: 'Gukesh', fed: 'IND' },
   '14205483': { name: 'Javokhir Sindarov', short: 'Sindarov', fed: 'UZB' },
+  // The Turkish players of the 2026 World Rapid & Blitz, with the letters the lists leave out.
+  '44507356': { name: 'Ediz Gürel', short: 'Gürel', fed: 'TUR' },
+  '44599790': { name: 'Yağız Kaan Erdoğmuş', short: 'Erdoğmuş', fed: 'TUR' },
+  '6300545': { name: 'Vahap Şanal', short: 'Şanal', fed: 'TUR' },
+  '6302181': { name: 'Emre Can', short: 'Can', fed: 'TUR' },
+  '6336760': { name: 'Cem Kaan Gökerkan', short: 'Gökerkan', fed: 'TUR' },
+  '44517173': { name: 'Eray Kılıç', short: 'Kılıç', fed: 'TUR' },
+  '34544712': { name: 'Adar Tarhan', short: 'Tarhan', fed: 'TUR' },
+  '51607948': { name: 'Atilla Kuru', short: 'Kuru', fed: 'TUR' },
+  '26363542': { name: 'Baver Yılmaz', short: 'Yılmaz', fed: 'TUR' },
+  '44513089': { name: 'Taylan Rüzgar İnce', short: 'İnce', fed: 'TUR' },
+  '26311259': { name: 'Arda Cankurt', short: 'Cankurt', fed: 'TUR' },
+  '4130189': { name: 'Ekaterina Atalık', short: 'Atalık', fed: 'TUR' },
+  '34557431': { name: 'Gülenay Aydın', short: 'Aydın', fed: 'TUR' },
+  '6364063': { name: 'Sıla Çağlar', short: 'Çağlar', fed: 'TUR' },
+  '51608383': { name: 'Beren Kalyoncu', short: 'Kalyoncu', fed: 'TUR' },
+  '34560556': { name: 'Elifnaz Akat', short: 'Akat', fed: 'TUR' },
+  '6303692': { name: 'Algı Acarbay', short: 'Acarbay', fed: 'TUR' },
+  '34588124': { name: 'Elif Zeren Yıldız', short: 'Yıldız', fed: 'TUR' },
+  '44505175': { name: 'Ecrin Efsa Büyük', short: 'Büyük', fed: 'TUR' },
 };
 
 export interface StreamPreset {

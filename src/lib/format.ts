@@ -45,10 +45,16 @@ export const localizeSan = (san: string, notation: Notation): string =>
   notation === 'tr' ? san.replace(/[KQRBN]/g, c => TR_PIECES[c]) : san;
 
 const FED_TO_ISO: Record<string, string> = {
-  IND: 'IN', UZB: 'UZ', TUR: 'TR', USA: 'US', CHN: 'CN', NOR: 'NO', FRA: 'FR', GER: 'DE', NED: 'NL',
-  AZE: 'AZ', ARM: 'AM', ESP: 'ES', ENG: 'GB', POL: 'PL', UKR: 'UA', IRI: 'IR', KAZ: 'KZ', HUN: 'HU',
-  ROU: 'RO', ISR: 'IL', CRO: 'HR', SUI: 'CH', AUT: 'AT', ITA: 'IT', SRB: 'RS', GEO: 'GE', VIE: 'VN',
-  CZE: 'CZ', SWE: 'SE', DEN: 'DK', BUL: 'BG', GRE: 'GR', EGY: 'EG', UAE: 'AE', SLO: 'SI', RUS: 'RU',
+  ALB: 'AL', ALG: 'DZ', AND: 'AD', ARG: 'AR', ARM: 'AM', AUS: 'AU', AUT: 'AT', AZE: 'AZ', BAN: 'BD', BEL: 'BE',
+  BIH: 'BA', BLR: 'BY', BRA: 'BR', BUL: 'BG', CAN: 'CA', CHI: 'CL', CHN: 'CN', COL: 'CO', CRO: 'HR', CUB: 'CU',
+  CYP: 'CY', CZE: 'CZ', DEN: 'DK', ECU: 'EC', EGY: 'EG', ENG: 'GB', ESP: 'ES', EST: 'EE', FIN: 'FI', FRA: 'FR',
+  GEO: 'GE', GER: 'DE', GRE: 'GR', HUN: 'HU', INA: 'ID', IND: 'IN', IRI: 'IR', IRL: 'IE', IRQ: 'IQ', ISL: 'IS',
+  ISR: 'IL', ITA: 'IT', JOR: 'JO', JPN: 'JP', KAZ: 'KZ', KGZ: 'KG', KSA: 'SA', KUW: 'KW', LAT: 'LV', LBA: 'LY',
+  LBN: 'LB', LTU: 'LT', LUX: 'LU', MAR: 'MA', MAS: 'MY', MDA: 'MD', MEX: 'MX', MGL: 'MN', MKD: 'MK', MLT: 'MT',
+  MNE: 'ME', NED: 'NL', NOR: 'NO', NZL: 'NZ', PAK: 'PK', PAN: 'PA', PAR: 'PY', PER: 'PE', PHI: 'PH', POL: 'PL',
+  POR: 'PT', PUR: 'PR', QAT: 'QA', ROU: 'RO', RSA: 'ZA', RUS: 'RU', SGP: 'SG', SLO: 'SI', SRB: 'RS', SRI: 'LK',
+  SUI: 'CH', SVK: 'SK', SWE: 'SE', SYR: 'SY', THA: 'TH', TJK: 'TJ', TKM: 'TM', TUN: 'TN', TUR: 'TR', UAE: 'AE',
+  UGA: 'UG', UKR: 'UA', URU: 'UY', USA: 'US', UZB: 'UZ', VEN: 'VE', VIE: 'VN',
 };
 
 export const fedFlag = (fed: string | undefined): string => {
