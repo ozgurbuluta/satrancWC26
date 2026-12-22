@@ -16,6 +16,9 @@ const linked = readShareParams(window.location.search);
 export const LINKED_GAME_NO = linked.gameNo;
 export const LINKED_PLY = linked.ply;
 
+/** `?oyun=aq4Oqyux.m94y0dnm` opens one board of an event: its round and its game on Lichess. */
+export const LINKED_BOARD = linked.board;
+
 export const LICHESS = 'https://lichess.org';
 export const GAMES_IN_MATCH = 14;
 export const POINTS_TO_WIN = 7.5;

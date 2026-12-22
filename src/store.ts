@@ -1,11 +1,13 @@
 import { create } from 'zustand';
-import { CHAMPION_FIDE_ID, FORCED_ROUND_ID, GAMES_IN_MATCH, IS_MATCH, LINKED_GAME_NO, LINKED_PLY, STREAM_PRESETS, TOUR_ID } from './config';
+import { CHAMPION_FIDE_ID, FORCED_ROUND_ID, GAMES_IN_MATCH, IS_MATCH, LINKED_BOARD, LINKED_GAME_NO, LINKED_PLY, STREAM_PRESETS, TOUR_ID } from './config';
 import type { Lang } from './i18n';
 import { track } from './lib/analytics';
 import { engineLineCount } from './lib/engine-settings';
+import { pliesOf, type Board } from './lib/event';
 import { resultPoints, type Notation } from './lib/format';
 import {
   followRound,
+  getGamePgn,
   getRoundJson,
   getTournament,
   getTournamentPgn,
@@ -140,7 +142,7 @@ export interface Preview {
 }
 
 /** The views of the page. The broadcast is beside all of them. */
-export type View = 'live';
+export type View = 'live' | 'games' | 'turkish' | 'favourites';
 
 interface State {
   tour?: TournamentInfo['tour'];
@@ -181,8 +183,11 @@ interface State {
   view: View;
   /** Follow the match: open the next game by itself when it starts. */
   followLatest: boolean;
-  /** A newer game is live or about to start. `since` restarts the short countdown before it opens. */
-  nextUp: { roundId: string; since: number } | null;
+  /**
+   * A newer game is live or about to start. `since` restarts the short countdown before it opens. In an event it is
+   * the next board of the player being followed.
+   */
+  nextUp: { roundId: string; since: number; board?: Board } | null;
   settings: Settings;
   init: () => void;
   selectRound: (id: string) => void;
@@ -213,6 +218,12 @@ interface State {
   peekEngine: () => void;
   setStreamUncovered: (v: boolean) => void;
   setView: (v: View) => void;
+  /** Opens one board of an event: its own game first, then the feed of its round. `follow`: move on to the player's next game afterwards. */
+  openBoard: (board: Board, tour: TournamentInfo, how: 'initial' | 'manual' | 'auto', follow: boolean) => void;
+  /** Takes in how the event's lists last saw the open game: the clock of the move being thought about, and moves that were missed. */
+  noteBoard: (board: Board) => void;
+  /** Announces the next board of the player being followed, or takes the announcement back. */
+  announceBoard: (board: Board | null) => void;
   /** Open the game announced in `nextUp` (or any round) and keep following the match. */
   goToRound: (id: string) => void;
   /** Dismiss the announcement and stay on this game. */
@@ -225,6 +236,13 @@ let revealTimer: number | undefined;
 let autoplayTimer: number | undefined;
 let started = false;
 const rawById = new Map<string, string>();
+/** When the feed last changed a game (ms since epoch), 0 where that says nothing about when the move was played. */
+const rawAt = new Map<string, number>();
+/** Whether it is still unknown when the last move of the open game was played, so its clock cannot run yet. */
+let clockUnsure = false;
+export const isClockUnsure = (): boolean => clockUnsure;
+/** When the open game was last asked for on its own. */
+let gameAskedAt = 0;
 
 /** Moves that have arrived and passed the sync delay, ignoring any pause. */
 const delayedCount = (g: GameData, delaySec: number): number => {
@@ -265,7 +283,7 @@ let boardChosenByHand = false;
  */
 let backAt = 0;
 const BACK_GRACE_MS = 20_000;
-let linkedPlyPending = LINKED_GAME_NO !== undefined && LINKED_PLY !== undefined;
+let linkedPlyPending = (LINKED_GAME_NO !== undefined || LINKED_BOARD !== undefined) && LINKED_PLY !== undefined;
 let pauseReveals = 0;
 let feedFallbackSent = false;
 let delayTrackTimer: number | undefined;
@@ -402,9 +420,21 @@ export const useStore = create<State>((set, get) => {
     for (const chunk of splitGames(pgn)) {
       const id = /\[GameURL "[^"]*\/([^"/]+)"\]/.exec(chunk)?.[1];
       if (id && rawById.get(id) === chunk) continue;
+      if (id && !IS_MATCH) {
+        // A round of an event has up to a hundred boards. Only the open one is worked through as its moves come in;
+        // the others are kept as they came, so that turning to one of them shows it at once.
+        rawAt.set(id, rawById.has(id) && !late ? now : 0);
+        if (id !== s.gameId) {
+          rawById.set(id, chunk);
+          continue;
+        }
+      }
       const prev = id ? games[id] : undefined;
       const parsed = parseGame(chunk, prev, prev ? now : 0);
       if (!parsed) continue;
+      // A slow answer can be older than the move the stream has just brought. A real correction comes again.
+      const newest = prev?.plies[prev.plies.length - 1]?.seenAt ?? 0;
+      if (prev && via === 'poll' && parsed.plies.length < prev.plies.length && now - newest < 10_000) continue;
       rawById.set(parsed.id, chunk);
       // More than one new move at once means we were away, and so does a move that arrived late: when it was
       // played is not known here, so Lichess is asked.
@@ -424,10 +454,11 @@ export const useStore = create<State>((set, get) => {
     }
     set(patch);
     recomputeReveal();
-    if (!s.gameId && linkedPlyPending && LINKED_PLY !== undefined) {
-      // A shared link to one position: show it once, never beyond what this viewer may see.
-      linkedPlyPending = false;
-      get().setViewPly(LINKED_PLY);
+    if (!s.gameId) showLinkedPly();
+    if (!IS_MATCH) {
+      // The lists of the event know when the move was played; the next look at them settles it (`noteBoard`).
+      if (needThinkSync || (s.gameId && !s.games[s.gameId])) clockUnsure = true;
+      return;
     }
     if (needThinkSync) void syncThinkTime(roundId);
     followNextBoard();
@@ -448,6 +479,41 @@ export const useStore = create<State>((set, get) => {
     track('game_select', { how: 'auto', board: s.gameOrder.indexOf(next) + 1 });
   };
 
+  /** Everything that belongs to the game on the board, back to nothing. */
+  const CLEAN_BOARD = {
+    guess: null,
+    peekedPly: null,
+    analysis: null,
+    revealed: 0,
+    resultVisible: false,
+    viewPly: null,
+    preview: null,
+    nextUp: null,
+  } satisfies Partial<State>;
+
+  /** Shows a linked position once, never beyond what this viewer may see. */
+  const showLinkedPly = () => {
+    if (!linkedPlyPending || LINKED_PLY === undefined) return;
+    linkedPlyPending = false;
+    get().setViewPly(LINKED_PLY);
+  };
+
+  /** Asks for the open game on its own. */
+  const readOpenGame = async () => {
+    const { roundId, gameId } = get();
+    if (!roundId || !gameId) return;
+    gameAskedAt = Date.now();
+    try {
+      const pgn = await getGamePgn(roundId, gameId, true);
+      if (get().gameId === gameId) {
+        ingest(roundId, pgn, 'poll');
+        showLinkedPly();
+      }
+    } catch {
+      // the feed of the round, or the next look at the lists, brings it
+    }
+  };
+
   /** Opens a round's feed. `follow` says whether the page keeps moving on with the match afterwards. */
   const openRound = (id: string, follow: boolean, how: 'initial' | 'manual' | 'auto') => {
     stopFeed?.();
@@ -460,17 +526,10 @@ export const useStore = create<State>((set, get) => {
       games: {},
       gameOrder: [],
       gameId: undefined,
-      guess: null,
-      peekedPly: null,
-      analysis: null,
-      revealed: 0,
-      resultVisible: false,
-      viewPly: null,
+      ...CLEAN_BOARD,
       paused: false,
       pausePly: 0,
       autoplayMs: 0,
-      preview: null,
-      nextUp: null,
       followLatest: follow,
       feed: 'connecting',
     });
@@ -612,21 +671,24 @@ export const useStore = create<State>((set, get) => {
     init: () => {
       if (started) return;
       started = true;
-      void loadTournament(true);
-      void loadMatchGames();
       void loadStreamFeeds();
       window.setInterval(() => void loadStreamFeeds(), 10 * 60000);
-      window.setInterval(() => void loadTournament(false), 60000);
-      window.setInterval(() => void loadMatchGames(), 180000);
-      // Start times and the announcement countdown are checked locally, without a request.
-      window.setInterval(checkNextUp, 2000);
+      if (IS_MATCH) {
+        void loadTournament(true);
+        void loadMatchGames();
+        window.setInterval(() => void loadTournament(false), 60000);
+        window.setInterval(() => void loadMatchGames(), 180000);
+        // Start times and the announcement countdown are checked locally, without a request.
+        window.setInterval(checkNextUp, 2000);
+      }
       // Back from another tab: a move played meanwhile is on its way, and the clock of the one on the board may
       // have been held back too. Ask Lichess when the last move was played, now and for what arrives next.
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState !== 'visible') return;
         backAt = Date.now();
         const { roundId } = get();
-        if (roundId) void syncThinkTime(roundId);
+        if (!IS_MATCH) clockUnsure = true;
+        else if (roundId) void syncThinkTime(roundId);
       });
     },
 
@@ -639,6 +701,92 @@ export const useStore = create<State>((set, get) => {
     },
 
     goToRound: id => openRound(id, true, 'manual'),
+
+    openBoard: (board, tour, how, follow) => {
+      const before = get();
+      if (before.gameId === board.id) return;
+      stopAutoplay();
+      window.clearTimeout(revealTimer);
+      clockUnsure = true;
+      const sameRound = before.roundId === board.roundId;
+      if (!sameRound) {
+        stopFeed?.();
+        stopFeed = undefined;
+        rawById.clear();
+        rawAt.clear();
+      }
+      const feds = { ...before.feds };
+      for (const p of [board.white, board.black]) if (p.fideId && p.fed) feds[p.fideId] = p.fed;
+      const raw = rawById.get(board.id);
+      const known = raw ? parseGame(raw, before.games[board.id], rawAt.get(board.id) ?? 0) : undefined;
+      set({
+        ...CLEAN_BOARD,
+        tour: tour.tour,
+        rounds: tour.rounds,
+        roundId: board.roundId,
+        games: { ...(sameRound ? before.games : {}), ...(known ? { [board.id]: known } : {}) },
+        gameOrder: known ? [board.id] : [],
+        gameId: board.id,
+        feds,
+        followLatest: follow,
+        loadError: false,
+        ...pauseFor(board.id),
+      });
+      recomputeReveal();
+      if (known) {
+        showLinkedPly();
+        get().noteBoard(board);
+      }
+      track('game_select', { how, game_no: selectRoundNo(get()), board: board.no });
+      const roundOver = !!tour.rounds.find(r => r.id === board.roundId)?.finished;
+      // A round that is being played hands over every move by itself, this game's included; a finished one is read once.
+      if (!known || !stopFeed) void readOpenGame();
+      if (sameRound && stopFeed) return;
+      if (roundOver) {
+        set({ feed: 'live' });
+        return;
+      }
+      stopFeed = followRound(
+        board.roundId,
+        (pgn, via) => {
+          ingest(board.roundId, pgn, via);
+          showLinkedPly();
+        },
+        feed => {
+          set({ feed });
+          if (feed === 'polling' && !feedFallbackSent) {
+            feedFallbackSent = true;
+            track('feed_fallback');
+          }
+        },
+        () => {
+          const { roundId, gameId } = get();
+          return roundId === board.roundId && gameId ? getGamePgn(roundId, gameId) : Promise.resolve('');
+        },
+      );
+    },
+
+    noteBoard: board => {
+      const s = get();
+      const g = s.gameId === board.id ? s.games[board.id] : undefined;
+      if (!g) return;
+      const last = g.plies[g.plies.length - 1];
+      if (clockUnsure && last && board.movedAt !== undefined && last.fen.split(' ')[0] === board.fen.split(' ')[0]) {
+        clockUnsure = false;
+        const plies = [...g.plies.slice(0, -1), { ...last, seenAt: board.movedAt }];
+        set({ games: { ...s.games, [g.id]: { ...g, plies } } });
+        recomputeReveal();
+      }
+      const missed = board.plies > (last ? pliesOf(last.fen) : pliesOf(g.initialFen)) || (board.result !== '*' && g.result === '*');
+      if (missed && Date.now() - gameAskedAt > 3000) void readOpenGame();
+    },
+
+    announceBoard: board => {
+      const { nextUp } = get();
+      if (!board) {
+        if (nextUp) set({ nextUp: null });
+      } else if (nextUp?.board?.id !== board.id) set({ nextUp: { roundId: board.roundId, since: Date.now(), board } });
+    },
 
     stayHere: () => {
       declinedRoundId = get().nextUp?.roundId;

@@ -55,8 +55,20 @@ const wholeNumber = (value: string | null, min: number, max: number): number | u
   return n >= min && n <= max ? n : undefined;
 };
 
-/** Reads a shared link's two numbers from a query string. Anything malformed or out of range is ignored. */
-export const readShareParams = (search: string): { gameNo?: number; ply?: number } => {
+/** One board of an event: Lichess' ids of the round and of the game. */
+export interface BoardRef {
+  roundId: string;
+  gameId: string;
+}
+
+const boardRef = (value: string | null): BoardRef | undefined => {
+  const m = /^([A-Za-z0-9]{8})\.([A-Za-z0-9]{8})$/.exec(value ?? '');
+  return m ? { roundId: m[1], gameId: m[2] } : undefined;
+};
+
+/** Reads what a shared link names from a query string. Anything malformed or out of range is ignored. */
+export const readShareParams = (search: string): { gameNo?: number; ply?: number; board?: BoardRef } => {
   const params = new URLSearchParams(search);
-  return { gameNo: wholeNumber(params.get('parti'), 1, MAX_GAME_NO), ply: wholeNumber(params.get('hamle'), 0, MAX_PLY) };
+  const board = boardRef(params.get('oyun'));
+  return { gameNo: wholeNumber(params.get('parti'), 1, MAX_GAME_NO), ply: wholeNumber(params.get('hamle'), 0, MAX_PLY), ...(board ? { board } : {}) };
 };
