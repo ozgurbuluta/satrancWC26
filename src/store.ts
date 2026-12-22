@@ -43,6 +43,8 @@ export interface Settings {
   spoilerShield: boolean;
   /** Guess the next move before it is shown; engine suggestions wait until you have guessed. */
   guessMode: boolean;
+  /** The games of a round as lines instead of small boards. Not chosen: lines on a phone, boards elsewhere. */
+  gamesAsList: boolean | null;
 }
 
 const DEFAULTS: Settings = {
@@ -60,6 +62,7 @@ const DEFAULTS: Settings = {
   leftHidden: false,
   spoilerShield: false,
   guessMode: false,
+  gamesAsList: null,
 };
 
 const SETTINGS_KEY = 'wcc26:settings';
@@ -996,10 +999,13 @@ export const useStore = create<State>((set, get) => {
         track('guess_mode', { on: !!value });
       } else if (key === 'streamId') track('stream_select', { stream: String(value) });
       else if (key === 'streamHidden') track('stream_toggle', { hidden: !!value });
-      else if (key !== 'sideWidth' && key !== 'videoHeight' && key !== 'leftHidden' && key !== 'engineLines') track('setting_change', { setting: key, value: String(value) });
+      else if (key !== 'sideWidth' && key !== 'videoHeight' && key !== 'leftHidden' && key !== 'engineLines' && key !== 'gamesAsList') track('setting_change', { setting: key, value: String(value) });
     },
   };
 });
+
+/** The viewer paused this game, or opens every game paused: nothing about how it stands may be shown anywhere. */
+export const isHeldBack = (gameId: string, s: State): boolean => s.settings.spoilerShield || pauses[gameId] !== undefined || (s.paused && s.gameId === gameId);
 
 export const selectGameData = (s: State): GameData | undefined => (s.gameId ? s.games[s.gameId] : undefined);
 
