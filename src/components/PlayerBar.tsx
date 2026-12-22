@@ -1,4 +1,5 @@
 import { useNow, useT } from '../hooks';
+import { lowClock } from '../lib/clock';
 import { displayName, fedFlag, formatClock } from '../lib/format';
 import type { GameData, PlayerInfo } from '../lib/pgn';
 import { clocksAt, useStore } from '../store';
@@ -32,7 +33,7 @@ export function PlayerBar({ game, color, player, shown, atLiveEdge, captured, le
   const running = clocks.running === color;
   // how long this player has been on the move, counting up: only beside the clock that is running
   const thinking = running ? clocks.thinking : undefined;
-  const low = seconds !== undefined && seconds < 300;
+  const low = seconds !== undefined && seconds < lowClock(game.initialClock);
 
   let outcome = '';
   if (resultVisible && atLiveEdge) {
