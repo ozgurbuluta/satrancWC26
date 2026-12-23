@@ -45,6 +45,8 @@ export interface Settings {
   guessMode: boolean;
   /** The games of a round as lines instead of small boards. Not chosen: lines on a phone, boards elsewhere. */
   gamesAsList: boolean | null;
+  /** A short word when something happens in a favourite's game that is not on the board. */
+  alerts: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -63,6 +65,7 @@ const DEFAULTS: Settings = {
   spoilerShield: false,
   guessMode: false,
   gamesAsList: null,
+  alerts: true,
 };
 
 const SETTINGS_KEY = 'wcc26:settings';
