@@ -1,3 +1,4 @@
+import { IS_MATCH } from '../config';
 import { useScoresVersion, useT } from '../hooks';
 import type { Strings } from '../i18n';
 import { moveChoice, standing, wdl, wdlPercents, WINNING_CP, winningChances, type EvalResult, type PV } from '../lib/engine';
@@ -69,7 +70,7 @@ export function WinChance({ game, evaluation }: { game: GameData; evaluation?: E
         <i className="d" style={{ flexGrow: Math.max(split.draw, 0.001) }} />
         <i className="b" style={{ flexGrow: Math.max(split.loss, 0.001) }} />
       </div>
-      <p className="muted small">{t.wdlNote}</p>
+      <p className="muted small">{IS_MATCH ? t.wdlNote : t.wdlNoteEvent}</p>
     </section>
   );
 }

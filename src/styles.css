@@ -1,59 +1,61 @@
 :root {
-  /* Warm, light workspace. Text and controls are checked for contrast against these surfaces. */
-  --bg: #f1e9dd;
-  --panel: #faf6ef;
-  --panel-2: #efe6d8;
-  --panel-3: #e5d9c6;
-  --line: #dfd3c0;
-  --line-strong: #b9ad9a;
-  --text: #2e2620;
-  --muted: #645a4e;
-  --accent: #4f7a34;
-  --accent-strong: #3f6628;
+  /* Cool, light workspace. Text and controls are checked for contrast against these surfaces. */
+  --bg: #edf1f5;
+  --panel: #ffffff;
+  --panel-2: #f1f5f8;
+  --panel-3: #e2e9ef;
+  --line: #d9e1e8;
+  --line-strong: #aebbc7;
+  --text: #14202b;
+  --muted: #51606e;
+  --accent: #0f6b78;
+  --accent-strong: #0b5360;
   --on-accent: #ffffff;
-  --danger: #c0392f;
-  --danger-strong: #a52f27;
+  --danger: #c62f2f;
+  --danger-strong: #a52525;
   --on-danger: #ffffff;
-  --amber: #b9791f;
+  --amber: #a96a0c;
   /* The two sides of the board, wherever a colour stands for White or Black. */
-  --white-piece: #fffdf8;
-  --black-piece: #2e2620;
-  --on-white: #2e2620;
-  --on-black: #f7f1e8;
-  --piece-edge: #b9ad9a;
-  --draw: #a89f90;
+  --white-piece: #ffffff;
+  --black-piece: #1a2733;
+  --on-white: #14202b;
+  --on-black: #f2f6f9;
+  --piece-edge: #aebbc7;
+  --draw: #94a2af;
   /* The two players, the same from game to game whatever colour they have. */
-  --player-a: #3b2f26;
-  --player-b: #b0794a;
+  --player-a: #1a2733;
+  --player-b: #5a86b0;
   /* Soft status tones: a tinted surface with text that reads on it. */
-  --amber-bg: #f6e7c6;
-  --amber-bg-strong: #efd9a8;
-  --amber-line: #e0c58a;
-  --amber-text: #7a4d0b;
+  --amber-bg: #fbf0d6;
+  --amber-bg-strong: #f5e2b4;
+  --amber-line: #e3c98a;
+  --amber-text: #74490a;
   --amber-solid: #c98a1e;
   --on-amber: #2b1f05;
-  --ok-bg: #e2efd3;
-  --ok-line: #b9d59b;
-  --ok-text: #2f5a14;
-  --bad-bg: #f8dcd8;
-  --bad-text: #a02a22;
-  --warn-bg: #fbe3d0;
-  --warn-text: #9a4a14;
-  --note-bg: #f5ebc0;
-  --note-text: #6f5a0c;
-  --violet: #5d4bc0;
-  --violet-bg: #e9e4f7;
-  --violet-text: #4b3aa3;
-  --info-bg: #dde8f3;
-  --ghost: rgba(60, 45, 25, 0.07);
-  --ghost-strong: rgba(60, 45, 25, 0.13);
-  --overlay: rgba(250, 246, 239, 0.95);
-  --tip-bg: #2e2620;
-  --tip-text: #f7f1e8;
-  --shadow: 0 1px 2px rgba(60, 45, 25, 0.06), 0 6px 18px rgba(60, 45, 25, 0.06);
-  --light-sq: #f0d9b5;
-  --dark-sq: #b58863;
-  --radius: 14px;
+  --ok-bg: #ddf0ea;
+  --ok-line: #a9d6c8;
+  --ok-text: #0e5e49;
+  --bad-bg: #fae0de;
+  --bad-text: #a02424;
+  --warn-bg: #fce6d4;
+  --warn-text: #934512;
+  --note-bg: #f6eec7;
+  --note-text: #665408;
+  --violet: #5a4dbd;
+  --violet-bg: #e8e6f8;
+  --violet-text: #483ba0;
+  --info-bg: #dce9f5;
+  --ghost: rgba(20, 40, 60, 0.06);
+  --ghost-strong: rgba(20, 40, 60, 0.12);
+  --overlay: rgba(255, 255, 255, 0.95);
+  --tip-bg: #14202b;
+  --tip-text: #f2f6f9;
+  --shadow: 0 1px 2px rgba(20, 40, 60, 0.05), 0 4px 14px rgba(20, 40, 60, 0.05);
+  --star: #c47f0a;
+  --last-move: rgba(244, 196, 48, 0.5);
+  --light-sq: #e1e8ee;
+  --dark-sq: #86a1b7;
+  --radius: 12px;
   --header-h: 60px;
   color-scheme: light;
 }
@@ -352,7 +354,7 @@ cg-board {
 }
 
 cg-board square.last-move {
-  background-color: rgba(246, 235, 80, 0.5);
+  background-color: var(--last-move);
 }
 
 cg-board square.check {
@@ -522,9 +524,10 @@ cg-board square.check {
   font-size: 10.5px;
   font-weight: 800;
   padding: 1px 4px;
-  border-radius: 3px;
-  background: var(--danger-strong);
-  color: var(--on-danger);
+  border-radius: 4px;
+  /* quiet: red is for what is live */
+  background: var(--panel-3);
+  color: var(--text);
   flex: none;
 }
 
@@ -1383,7 +1386,7 @@ button.move:hover {
 }
 
 .games-drawer::backdrop {
-  background: rgba(46, 38, 32, 0.45);
+  background: rgba(16, 28, 40, 0.45);
 }
 
 .games-drawer-body {
@@ -2180,7 +2183,7 @@ button.move:hover {
 }
 
 .chart .band {
-  fill: rgba(60, 45, 25, 0.09);
+  fill: rgba(20, 40, 60, 0.09);
 }
 
 .tip {
@@ -2319,16 +2322,16 @@ button.move:hover {
 }
 
 cg-board square.move-dest {
-  background: radial-gradient(rgba(20, 30, 10, 0.35) 19%, rgba(0, 0, 0, 0) 20%);
+  background: radial-gradient(rgba(10, 30, 45, 0.35) 19%, rgba(0, 0, 0, 0) 20%);
   pointer-events: auto;
 }
 
 cg-board square.oc.move-dest {
-  background: radial-gradient(transparent 0%, transparent 79%, rgba(20, 30, 10, 0.4) 80%);
+  background: radial-gradient(transparent 0%, transparent 79%, rgba(10, 30, 45, 0.4) 80%);
 }
 
 cg-board square.selected {
-  background-color: rgba(246, 235, 80, 0.55);
+  background-color: var(--last-move);
 }
 
 .board-row {
@@ -2426,118 +2429,6 @@ cg-board square.selected {
   color: var(--bad-text);
 }
 
-/* ---------- puzzles ---------- */
-
-/* No evaluation bar here, so the board would grow; leave room for the status line, buttons and the move box. */
-.puzzle-col {
-  width: min(100%, max(320px, calc(100dvh - 318px)));
-}
-
-.puzzle-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  font-size: 15px;
-}
-
-.puzzle-head .muted {
-  margin-left: auto;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.turn-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--white-piece);
-  box-shadow: 0 0 0 1px var(--piece-edge);
-}
-
-.turn-dot.black {
-  background: var(--black-piece);
-  box-shadow: none;
-}
-
-.feedback {
-  min-height: 42px;
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--panel-2);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.fb-wrong {
-  background: var(--bad-bg);
-  color: var(--bad-text);
-}
-
-.fb-correct,
-.fb-solved,
-.fb-solved_first {
-  background: var(--ok-bg);
-  color: var(--ok-text);
-}
-
-.fb-revealed {
-  background: var(--violet-bg);
-  color: var(--violet-text);
-}
-
-.puzzle-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.puzzle-actions .btn {
-  height: 40px;
-  padding: 0 14px;
-  font-size: 13.5px;
-}
-
-.puzzle-actions .btn:last-child {
-  margin-left: auto;
-}
-
-.puzzle-actions .btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.puzzle-panel {
-  padding: 12px;
-}
-
-.puzzle-panel section {
-  margin-bottom: 16px;
-}
-
-.puzzle-panel h3 {
-  margin: 0 0 8px;
-  font-size: 13.5px;
-  font-weight: 700;
-}
-
-.back-to-match {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 14px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--panel-2);
-  font-weight: 700;
-  font-size: 13.5px;
-}
-
-.back-to-match:hover {
-  background: var(--panel-3);
-}
-
 .chips.wrap {
   flex-wrap: wrap;
   overflow: visible;
@@ -2546,38 +2437,6 @@ cg-board square.selected {
 .chip:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin: 0;
-}
-
-.stats div {
-  padding: 8px 6px;
-  border-radius: 8px;
-  background: var(--panel-2);
-  text-align: center;
-}
-
-.stats dt {
-  font-size: 11.5px;
-  color: var(--muted);
-}
-
-.stats dd {
-  margin: 2px 0 0;
-  font-size: 20px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.pz-line {
-  margin: 0;
-  font-weight: 600;
-  line-height: 1.7;
 }
 
 /* ---------- guess the move ---------- */
@@ -2866,22 +2725,6 @@ cg-board square.selected {
   font-size: 13.5px;
 }
 
-.puzzle-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.puzzle-top .back-to-match {
-  margin-bottom: 0;
-}
-
-.puzzle-top .share-panel {
-  flex-basis: 100%;
-}
-
 /* ---------- footer ---------- */
 
 .foot {
@@ -3037,9 +2880,9 @@ body {
 .match-strip {
   --score-bg: var(--player-a);
   --score-text: var(--on-black);
-  --score-faint: rgba(247, 241, 232, 0.62);
-  --score-edge: rgba(247, 241, 232, 0.3);
-  --score-black: #17120e;
+  --score-faint: rgba(236, 243, 248, 0.62);
+  --score-edge: rgba(236, 243, 248, 0.3);
+  --score-black: #0d161e;
   --score-win: #e3ae45;
   --score-row: 21px;
   flex: none;
@@ -3191,11 +3034,11 @@ body {
 }
 
 .sq .half.white.lost {
-  color: #6f665b;
+  color: #5a6a78;
 }
 
 .sq .half.black.lost {
-  color: #a59b8e;
+  color: #93a3b1;
 }
 
 /* Still to come: one tall tile with the game's number. */
@@ -3231,7 +3074,7 @@ body {
 }
 
 .sq:focus-visible {
-  outline: 2px solid #9fd07a;
+  outline: 2px solid #7fd3df;
   outline-offset: 2px;
 }
 
@@ -4024,7 +3867,7 @@ body {
   height: 20px;
   border-radius: 50%;
   background: var(--white-piece);
-  box-shadow: 0 1px 2px rgba(60, 45, 25, 0.35);
+  box-shadow: 0 1px 2px rgba(20, 40, 60, 0.35);
   transition: transform 0.15s ease;
 }
 
@@ -4158,7 +4001,7 @@ body {
 }
 
 .time-chart .band {
-  fill: rgba(60, 45, 25, 0.1);
+  fill: rgba(20, 40, 60, 0.1);
 }
 
 .time-chart .bar.dim {
@@ -4281,7 +4124,7 @@ body {
   font-size: 14px;
   font-weight: 700;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23645a4e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2351606e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 11px center;
 }
@@ -4311,7 +4154,7 @@ body {
 
 .tabs button.active {
   background: var(--panel);
-  box-shadow: 0 1px 2px rgba(60, 45, 25, 0.12);
+  box-shadow: 0 1px 2px rgba(20, 40, 60, 0.12);
 }
 
 /* Cards inside a tab are sections of it, not boxes of their own. */
@@ -4340,7 +4183,7 @@ body {
 }
 
 .games-drawer {
-  box-shadow: 8px 0 30px rgba(60, 45, 25, 0.18);
+  box-shadow: 8px 0 30px rgba(20, 40, 60, 0.18);
 }
 
 .foot {
@@ -4405,14 +4248,6 @@ body {
     flex: 1;
     min-height: 40px;
     padding: 7px 8px;
-  }
-
-  .puzzle-col {
-    padding-top: 4px;
-  }
-
-  .stats {
-    grid-template-columns: repeat(2, 1fr);
   }
 
   .top-right {
@@ -4680,4 +4515,8 @@ body {
   .eval-white {
     transition: none;
   }
+}
+
+.foot-other {
+  margin-left: 12px;
 }

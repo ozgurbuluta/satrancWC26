@@ -1,5 +1,17 @@
 # Test evidence
 
+## The event page — 23 December 2026
+
+Before the first round, so with last year's championship and a made-up event in place of this year's games.
+
+- `npm test`: 403 of 403.
+- `tests/e2e/event.cjs`: 36 of 36, on the production build under the production security headers. The video frame is loaded once and keeps playing through every view and game; three favourites are found, starred and still there after a reload; a note comes when a favourite's game turns and the next one waits thirty seconds; nothing runs over at 320, 390, 768, 1024, 1280 and 1920 px.
+- The match page: `board.cjs` 187 of 187, `share.cjs` 57 of 57, `embed.cjs` and `csp-engine.cjs` without a violation.
+- Round 9 of the 2025 rapid, replayed move by move from its recorded moves and clocks: all four views, sixteen favourites, notes at least thirty seconds apart.
+- Statistics: a build with a made-up key and every request caught on the machine. A page view per view with its fixed path and the time spent in the one before; no search words and no player names.
+
+Not checked, because it cannot be yet: this year's pairings and moves on Lichess, the titles of this year's streams, and Safari's memory for favourites inside the frame on ozgurakanay.com.
+
 ## Production integration verified — 25 November 2026
 
 The core release is live at https://ozgurakanay.com/satranc/ (puzzles: `#bulmaca`). Chess commit `d0daa5a0a84f0f6e75621cd902c7abf78641da61` was deployed as `dpl_9PZSGCBYEcpAsrB3sY9ueAh81z96`; personal-site shell PR #8 is merged at `f39a04cfcde30086291dc0d524ad5882421daaeb`.

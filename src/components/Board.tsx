@@ -120,7 +120,7 @@ export function Board({ fen, lastMove, check, orientation, arrow, shapes, onMove
     const cg = api.current;
     if (!cg) return;
     // One move forward or back is animated. Anything further apart (a jump in
-    // the move list, another game, a new puzzle) is shown at once.
+    // the move list, another game) is shown at once.
     const animate = shownFen.current !== null && squaresChanged(shownFen.current, fen) <= ONE_MOVE_SQUARES;
     cg.set(position(animate));
     if (!interactive) cg.selectSquare(null);

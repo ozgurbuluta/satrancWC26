@@ -28,7 +28,7 @@ describe('privacy contract: what an event may carry', () => {
         properties: {
           how: 'auto',
           game_no: 3,
-          board: 99, // out of range
+          board: 999, // out of range
           fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
           pgn: '1. e4 e5',
           url: 'https://example.com/?token=abc',
@@ -188,6 +188,29 @@ describe("privacy contract: PostHog's own properties", () => {
   });
 });
 
+describe('the views of the page', () => {
+  it('each counts as a page with a fixed address, and the next one names the one before', () => {
+    const view = (v: string, name = '$pageview'): Record<string, unknown> => {
+      const properties: Record<string, unknown> = { view: v, $prev_pageview_pathname: '/', $prev_pageview_duration: 12 };
+      return gate({ event: name, properties }, page)!.properties!;
+    };
+    view('live');
+    expect(view('turkish')).toMatchObject({ $pathname: '/turk-oyuncular', $current_url: 'https://satranc.example/turk-oyuncular', $prev_pageview_pathname: '/', $prev_pageview_duration: 12 });
+    expect(view('favourites')).toMatchObject({ $pathname: '/favoriler', $prev_pageview_pathname: '/turk-oyuncular' });
+    // something that happens in a view belongs to its page, and leaving names the page that was left
+    expect(view('favourites', 'favourite_toggle')).toMatchObject({ $pathname: '/favoriler' });
+    expect(view('favourites', '$pageleave')).toMatchObject({ $pathname: '/favoriler', $prev_pageview_pathname: '/favoriler' });
+    expect(gate({ event: '$pageview', properties: { view: 'games' } }, { ...page, pathname: '/satranc/' })!.properties).toMatchObject({ $pathname: '/satranc/oyunlar' });
+    expect(view('../secret?x=1').$pathname).toBe('/');
+    expect(view('constructor').$pathname).toBe('/');
+  });
+
+  it('a search is counted without its words, and a favourite without its name', () => {
+    expect(sanitize(EVENTS.player_search, { where: 'games', found: 4, query: 'yağız' })).toEqual({ where: 'games', found: 4 });
+    expect(sanitize(EVENTS.favourite_toggle, { on: true, count: 3, where: 'list', id: '1503014', name: 'Carlsen' })).toEqual({ on: true, count: 3, where: 'list' });
+  });
+});
+
 describe('privacy contract: sharing', () => {
   it('a shared link is recorded as its kind and whether copying worked, never as the link', () => {
     const out = gate(
@@ -198,4 +221,11 @@ describe('privacy contract: sharing', () => {
     for (const leaked of ['url', 'parti', 'hamle']) expect(out?.properties).not.toHaveProperty(leaked);
     expect(wire(out)).not.toContain('hamle');
   });
+});
+
+it('every event the code records is in the contract', () => {
+  const files = import.meta.glob<string>('../src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true });
+  const names = Object.values(files).flatMap(text => [...text.matchAll(/\btrack\(\s*'([a-z_]+)'/g)].map(m => m[1]));
+  expect(names.length).toBeGreaterThan(20);
+  for (const name of [...names, 'alert_open', 'alert_dismiss']) expect(Object.keys(EVENTS)).toContain(name);
 });

@@ -57,10 +57,12 @@ last step before anything leaves the page (`gate` in `src/lib/analytics.ts`).
   a whole number in a range, true/false, or a bare hostname. Unknown events,
   unknown properties and out-of-bounds values are dropped.
 - **Addresses.** This page's own address is sent without its query string and
-  fragment. A referrer and a clicked link are reduced to their origin: no
+  fragment, followed by the fixed name of the open view (`/oyunlar`). A referrer and a clicked link are reduced to their origin: no
   path, no query, no credentials. Campaign tags are not sent.
-- **Nothing typed or pasted.** No stream link, no move text, no position, no
-  game notation. A pasted stream link is recorded as its platform only.
+- **Nothing typed.** No search words, no move text, no position, no game
+  notation. A search is recorded as how many players or games it found.
+- **No names.** Which players someone follows stays in their browser. Only the
+  number of favourites is sent.
 - **PostHog's own properties** are an explicit short list (`SYSTEM_KEYS`).
   The page title, language list, screen size and the rest are removed.
   `$raw_user_agent`, `$host` and `$timezone` stay because cookieless counting
@@ -80,22 +82,31 @@ credentials in paths and query strings and a browser that refuses storage.
 |---|---|
 | `page_lang` | `tr`, `en` |
 | `layout` | `phone`, `desktop` |
-| `game_no` | game number being viewed (1–14, higher for tie-breaks) |
+| `event` | `rapid_blitz_2026`, `match_2026`, or `other` for a broadcast opened with `?tour=` |
+| `game_no` | the round of the open game; for the match, its game number (1–14, higher for tie-breaks) |
+| `section` | competition of the open game: `rapid-open`, `rapid-women`, `blitz-open`, `blitz-women`, `final-open`, `final-women` |
+| `favourites` | how many players are followed in this browser (0–16) |
 | `game_state` | `upcoming`, `live`, `finished`, `paused` |
 | `traffic_type` | `internal` or `test`, when set |
 | `embed` | `framed` when shown inside another page, else `direct` |
 | `referrer_domain` | host the embedding page says the visitor came from |
-| `view` | `live`, `puzzles` |
+| `view` | `live` (the board), `games`, `turkish`, `favourites` |
 
 ## Events
 
 | Event | When | Properties |
 |---|---|---|
-| `$pageview` | the page loads | |
+| `$pageview` | the page loads, and each time a view is opened (see below) | |
 | `$pageleave` | leaving the page: time on page | |
-| `view_open` | switching between the match and the puzzle corner | `view`: `live`, `puzzles` |
+| `view_open` | switching to another view | `view` |
 | `tab_open` | a tab is opened | `tab`: `analysis`, `predict`, `similar`, `charts`, `match`, `settings` |
-| `game_select` | another game is opened | `how`: `manual` or `auto`, `game_no` (or `board` on tie-break days) |
+| `game_select` | another game is opened | `how`: `manual`, `quick` (the row of followed games), `alert` (a note about a favourite) or `auto` (the next round); `game_no`, `board`. The view it was chosen in rides along as `view` |
+| `round_select` | a competition or round is picked in the list of games | `section`, `game_no` |
+| `player_search` | a search has come to rest | `where`: `games`, `favourites`; `found`: how many are left in the list |
+| `favourite_toggle` | a star is set or taken away | `on`, `count` (afterwards), `where`: `list`, `board`, `card` |
+| `alert_show` | a note about a favourite's game appears | `kind`: `winning`, `losing`, `turned`, `collapsed`, `back`, `slipped`, `won`, `lost`, `held`, `missed` |
+| `alert_open` | the game is opened from the note | `kind` |
+| `alert_dismiss` | the note is closed by hand | `kind` |
 | `next_game_dismiss` | "Burada kal" on the next-game announcement | |
 | `move_browse` | first time earlier moves are browsed in a game | |
 | `stream_select` | a stream preset is chosen | `stream`: preset id |
@@ -115,19 +126,37 @@ credentials in paths and query strings and a browser that refuses storage.
 | `analysis_start` | the viewer plays a first move of their own on the main board | `from`: `newest`, `earlier` |
 | `guess_mode` | guess mode is switched on or off | `on` |
 | `guess_result` | a guess is settled by the move that was played | `hit`, `quality` (currently always `unknown`) |
-| `puzzle_start` | a puzzle is shown | `source`: `daily`, `lichess`, `builtin`; `theme`: `mix`, `mateIn1`, `mateIn2`, `short`, `endgame` |
-| `share_link` | the share button is pressed | `kind`: `position`, `puzzles`; `copied`: whether the browser allowed the copy |
-| `puzzle_end` | a puzzle is finished or left | `result`: `first_try`, `solved`, `revealed`, `skipped`; `rating_band`; `hint_used` |
+| `share_link` | the share button is pressed | `kind`: `position`; `copied`: whether the browser allowed the copy |
+
+## Views as pages
+
+The address never changes while someone moves between views, so the video keeps
+playing. For the statistics each view still counts as a page with a fixed path:
+
+| View | `$pathname` |
+|---|---|
+| Board | `/` |
+| Games | `/oyunlar` |
+| Turkish players | `/turk-oyuncular` |
+| Favourites | `/favoriler` |
+
+PostHog's page reports and time on page therefore work per view. Page views rise
+with every switch; **visitors** is the number that says how many people came.
+Pages of the old match have the path `/` too: split by `event`.
 
 ## Questions these answer
+
+- How many people open each view and how long they stay: `$pageview` by `$pathname`, with `$prev_pageview_duration`.
+- Whether people come back to games they follow: `game_select` by `how` and `view`, `favourites` on any event.
+- Whether the notes help or annoy: `alert_open` and `alert_dismiss` against `alert_show`, and `setting_change` with `alerts`.
 
 - Where visitors come from: `$referring_domain` and `referrer_domain` on `$pageview`.
 - What they open: `tab_open`, `game_select`, `stream_select`.
 - What they use: the `pause_*` events, `sync_delay_set`, `similar_*`,
-  `chart_jump`, `setting_change`, `guess_*`, `puzzle_*`.
+  `chart_jump`, `setting_change`, `guess_*`.
 
-Moves, positions and puzzle ids are never part of an event: a guess is
-recorded as right or wrong, a puzzle as its rating band and how it ended.
+Moves and positions are never part of an event: a guess is recorded as
+right or wrong.
 A shared link is recorded as its kind and whether copying worked. The link
 itself, the game number and the move are not sent.
 - How long they stay: `$pageleave`, split by `game_state`.

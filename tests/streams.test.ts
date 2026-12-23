@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameNumber, pickVideo, type StreamEntry } from '../src/lib/streams';
+import { gameNumber, isPlayingTime, nextEventVideo, pickRecording, pickVideo, type StreamEntry } from '../src/lib/streams';
 
 // Real feed entries as the channels listed them on 25 November 2026.
 const FIDE: StreamEntry[] = [
@@ -56,5 +56,60 @@ describe('finding the stream for a game', () => {
     expect(pickVideo([], 1, { startsAt: start(1) })).toBeUndefined();
     expect(pickVideo(FIDE, 0, undefined)).toBeUndefined();
     expect(pickVideo(FIDE, 7, { startsAt: start(9) }, SILENT)).toBeUndefined();
+  });
+});
+
+describe('the video of an event day', () => {
+  const START = Date.UTC(2026, 11, 26);
+  const TR: StreamEntry[] = [
+    { id: 'blitz1', published: '2026-12-29T17:10:00+00:00', title: 'CARLSEN SAHNEDE | FIDE Dünya YILDIRIM Satranç Şampiyonası 1. Gün' },
+    { id: 'speed', published: '2026-12-29T21:00:00+00:00', title: 'Speed Chess Şampiyonası XI Blitz Final' },
+    { id: 'rapid2', published: '2026-12-27T17:10:00+00:00', title: 'FIDE Dünya Hızlı Satranç Şampiyonası 2. Gün | İstanbul' },
+    { id: 'old', published: '2025-12-27T17:10:00+00:00', title: 'FIDE World Rapid Championship 2025' },
+  ];
+
+  it('is the newest recording that names rapid or blitz, not another event or another year', () => {
+    expect(pickRecording(TR, START)).toBe('blitz1');
+    expect(pickRecording(TR.slice(1), START)).toBe('rapid2');
+    expect(pickRecording(TR.slice(3), START)).toBeUndefined();
+    expect(pickRecording(undefined, START)).toBeUndefined();
+  });
+
+  it('skips a stream without commentary and ceremonies', () => {
+    const fide: StreamEntry[] = [
+      { id: 'silent', published: '2026-12-27T18:00:00+00:00', title: 'World Rapid Championship 2026 | Day 2 | No Commentary' },
+      { id: 'opening', published: '2026-12-26T08:00:00+00:00', title: 'World Rapid & Blitz 2026 | Opening Ceremony' },
+      { id: 'day1', published: '2026-12-26T18:00:00+00:00', title: '♟ FIDE World Rapid & Blitz Championships 2026 | Day 1' },
+    ];
+    expect(pickRecording(fide, START, SILENT)).toBe('day1');
+  });
+
+  it('counts the breaks between rounds as playing time, but not the night', () => {
+    const at = (h: number) => START + h * 3_600_000;
+    const rounds = [
+      { startsAt: at(11), finished: true },
+      { startsAt: at(12), finished: false },
+      { startsAt: at(35), finished: false },
+    ];
+    expect(isPlayingTime(rounds, at(11.9))).toBe(true);
+    expect(isPlayingTime([rounds[0], rounds[2]], at(20))).toBe(false);
+    expect(isPlayingTime([{ startsAt: at(12), ongoing: true }], at(20))).toBe(true);
+  });
+
+  it('never swaps a video that may be playing, and goes live when the rounds begin', () => {
+    const c = { channelId: 'a' };
+    const first = nextEventVideo(undefined, { ...c, playing: false });
+    expect(first).toEqual({ channelId: 'a', video: undefined, live: false });
+    // the list of recordings arrives a moment later
+    const night = nextEventVideo(first, { ...c, playing: false, recording: 'day1' });
+    expect(night.video).toBe('day1');
+    expect(nextEventVideo(night, { ...c, playing: false, recording: 'other' })).toBe(night);
+    expect(nextEventVideo(night, { ...c, playing: true, recording: 'day1', paused: true })).toBe(night);
+    const live = nextEventVideo(night, { ...c, playing: true, recording: 'day1' });
+    expect(live).toEqual({ channelId: 'a', live: true });
+    // after the last round the live stream stays on
+    expect(nextEventVideo(live, { ...c, playing: false, recording: 'day2' })).toBe(live);
+    // another channel starts anew
+    expect(nextEventVideo(live, { channelId: 'b', playing: false, recording: 'x' }).video).toBe('x');
   });
 });

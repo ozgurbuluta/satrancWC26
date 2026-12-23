@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STRINGS } from '../src/i18n';
-import { addedAfterMove, ambiguousAfterMove, describeTimeControl, formatDuration, moveTimes, parseInfoTimeControl, parseTimeControl } from '../src/lib/clock';
+import { addedAfterMove, ambiguousAfterMove, describeTimeControl, formatDuration, lowClock, moveTimes, parseInfoTimeControl, parseTimeControl } from '../src/lib/clock';
 import { parseGame, type GameData } from '../src/lib/pgn';
 
 // The tag as the public feed of the match carries it (games 1 and 2, read on 25 November 2026).
@@ -45,6 +45,17 @@ describe('reading a time control', () => {
     expect(game.initialClock).toBe(7200);
     expect(game.timeControl).toBe(MATCH_TAG);
     expect(moveTimes(game, 3)).toEqual([7, 26, 9]);
+  });
+
+  it('reads what the rapid and blitz broadcasts write', () => {
+    expect(parseTimeControl('15 mins + 10 sec increment')).toEqual([{ seconds: 900, increment: 10 }]);
+    expect(parseTimeControl('15 mins + 10 secs increment')).toEqual([{ seconds: 900, increment: 10 }]);
+    expect(parseTimeControl('3 min + 2 sec / move')).toEqual([{ seconds: 180, increment: 2 }]);
+    expect(parseTimeControl('15 mins + 10 sec increment from move 41')).toBeUndefined();
+  });
+
+  it('counts a clock as low by the kind of game', () => {
+    expect([7200, 900, 180, undefined].map(lowClock)).toEqual([300, 60, 20, 300]);
   });
 
   it('reads other written-out controls of the same shape', () => {

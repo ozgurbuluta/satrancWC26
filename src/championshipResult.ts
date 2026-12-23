@@ -1,6 +1,6 @@
 const dismissedKey = 'satranc.wcc2026.final.dismissed';
 
-// Keep shared positions and puzzles directly accessible, even on the first visit.
+// Keep shared positions directly accessible, even on the first visit.
 export function showChampionshipResult(language: string) {
   const params = new URLSearchParams(window.location.search);
   if (['parti', 'hamle', 'round'].some(key => params.has(key)) || location.hash) return;

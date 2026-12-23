@@ -14,7 +14,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(T0);
   localStorage.clear();
-  window.history.replaceState(null, '', '/');
+  window.history.replaceState(null, '', '/?tour=qfkdt8mn');
   resetWorld();
   analysis = undefined;
   host = document.createElement('div');

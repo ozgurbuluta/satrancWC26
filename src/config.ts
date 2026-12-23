@@ -1,20 +1,29 @@
-// Match configuration. Everything here is public data from the Lichess broadcast.
+// What the site shows. Everything here is public data from the Lichess broadcast.
 import { readShareParams } from './lib/share';
 
 const params = new URLSearchParams(window.location.search);
 
-/** Lichess broadcast tournament id. `?tour=` overrides it, which is handy for testing on any live broadcast. */
-const DEFAULT_TOUR_ID = 'qfkdt8mn';
-export const TOUR_ID = params.get('tour') || DEFAULT_TOUR_ID;
-/** False when the page is pointed at another broadcast for testing. */
-export const IS_MATCH = TOUR_ID === DEFAULT_TOUR_ID;
+/** Deep link: `?parti=3` opens game 3 of the match, `&hamle=24` shows the position after 24 half-moves. */
+const linked = readShareParams(window.location.search);
+
+/** The World Rapid & Blitz Championships, Istanbul, 26 to 30 December 2026. One of its tournaments names the whole event. */
+export const EVENT_TOUR_ID = 'wUgQa6Qd';
+/** The day it begins. Streams from before then belong to something else. */
+export const EVENT_STARTS_AT = Date.UTC(2026, 11, 26);
+/** The World Championship match of November and December 2026, which this site was made for. */
+export const MATCH_TOUR_ID = 'qfkdt8mn';
+/** Lichess broadcast tournament id. `?tour=` picks another broadcast. A shared link to a game of the match still opens the match. */
+export const TOUR_ID = params.get('tour') || (linked.gameNo ? MATCH_TOUR_ID : EVENT_TOUR_ID);
+/** The page is a match of two players, game after game. Anything else is an event on many boards. */
+export const IS_MATCH = TOUR_ID === MATCH_TOUR_ID;
 /** Optional `?round=` forces a specific round id. */
 export const FORCED_ROUND_ID = params.get('round');
 
-/** Deep link: `?parti=3` opens game 3, `&hamle=24` shows the position after 24 half-moves. */
-const linked = readShareParams(window.location.search);
 export const LINKED_GAME_NO = linked.gameNo;
 export const LINKED_PLY = linked.ply;
+
+/** `?oyun=aq4Oqyux.m94y0dnm` opens one board of an event: its round and its game on Lichess. */
+export const LINKED_BOARD = linked.board;
 
 export const LICHESS = 'https://lichess.org';
 export const GAMES_IN_MATCH = 14;
@@ -30,6 +39,26 @@ export interface KnownPlayer {
 export const KNOWN_PLAYERS: Record<string, KnownPlayer> = {
   '46616543': { name: 'Gukesh Dommaraju', short: 'Gukesh', fed: 'IND' },
   '14205483': { name: 'Javokhir Sindarov', short: 'Sindarov', fed: 'UZB' },
+  // The Turkish players of the 2026 World Rapid & Blitz, with the letters the lists leave out.
+  '44507356': { name: 'Ediz Gürel', short: 'Gürel', fed: 'TUR' },
+  '44599790': { name: 'Yağız Kaan Erdoğmuş', short: 'Erdoğmuş', fed: 'TUR' },
+  '6300545': { name: 'Vahap Şanal', short: 'Şanal', fed: 'TUR' },
+  '6302181': { name: 'Emre Can', short: 'Can', fed: 'TUR' },
+  '6336760': { name: 'Cem Kaan Gökerkan', short: 'Gökerkan', fed: 'TUR' },
+  '44517173': { name: 'Eray Kılıç', short: 'Kılıç', fed: 'TUR' },
+  '34544712': { name: 'Adar Tarhan', short: 'Tarhan', fed: 'TUR' },
+  '51607948': { name: 'Atilla Kuru', short: 'Kuru', fed: 'TUR' },
+  '26363542': { name: 'Baver Yılmaz', short: 'Yılmaz', fed: 'TUR' },
+  '44513089': { name: 'Taylan Rüzgar İnce', short: 'İnce', fed: 'TUR' },
+  '26311259': { name: 'Arda Cankurt', short: 'Cankurt', fed: 'TUR' },
+  '4130189': { name: 'Ekaterina Atalık', short: 'Atalık', fed: 'TUR' },
+  '34557431': { name: 'Gülenay Aydın', short: 'Aydın', fed: 'TUR' },
+  '6364063': { name: 'Sıla Çağlar', short: 'Çağlar', fed: 'TUR' },
+  '51608383': { name: 'Beren Kalyoncu', short: 'Kalyoncu', fed: 'TUR' },
+  '34560556': { name: 'Elifnaz Akat', short: 'Akat', fed: 'TUR' },
+  '6303692': { name: 'Algı Acarbay', short: 'Acarbay', fed: 'TUR' },
+  '34588124': { name: 'Elif Zeren Yıldız', short: 'Yıldız', fed: 'TUR' },
+  '44505175': { name: 'Ecrin Efsa Büyük', short: 'Büyük', fed: 'TUR' },
 };
 
 export interface StreamPreset {

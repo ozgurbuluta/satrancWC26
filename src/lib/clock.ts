@@ -149,11 +149,20 @@ export const describeTimeControl = (periods: Period[], t: TimeControlWords): str
   return parts.join(', ');
 };
 
-/** Reads a TimeControl tag in either form. Unknown, missing or unclear: undefined. */
+/**
+ * The form the rapid and blitz broadcasts carry in their games: "15 mins + 10 secs increment", "3 mins + 2 sec
+ * increment". One period for the whole game, and an increment from the first move.
+ */
+const parseSpelledOut = (tc: string): Period[] | undefined => {
+  const m = /^(\d{1,3}) ?min(?:ute)?s? ?\+ ?(\d{1,3}) ?sec(?:ond)?s?(?: ?(?:increment|\/ ?move|per move))?$/i.exec(tc);
+  return m ? [{ seconds: whole(m[1]) * 60, increment: whole(m[2]) }] : undefined;
+};
+
+/** Reads a TimeControl tag in any of the forms above. Unknown, missing or unclear: undefined. */
 export const parseTimeControl = (tc: string | undefined): Period[] | undefined => {
   const text = tc?.trim();
   if (!text || text === '?' || text === '-') return undefined;
-  const periods = /'/.test(text) ? parseWritten(text) : parseStandard(text);
+  const periods = /'/.test(text) ? parseWritten(text) : /min/i.test(text) ? parseSpelledOut(text) : parseStandard(text);
   return periods && periods.every(p => p.seconds > 0 && (p.moves === undefined || p.moves > 0)) ? periods : undefined;
 };
 
@@ -248,3 +257,10 @@ export const formatDuration = (seconds: number, units: { h: string; m: string; s
   if (h > 0) return m > 0 ? `${h} ${units.h} ${m} ${units.m}` : `${h} ${units.h}`;
   return rest >= 5 && m < 10 ? `${m} ${units.m} ${rest} ${units.s}` : `${m} ${units.m}`;
 };
+
+/**
+ * From how many seconds a clock counts as low. Five minutes is little in a classical game and a third of a rapid one,
+ * so the limit follows the time the game started with. Unknown: the classical limit.
+ */
+export const lowClock = (initialSeconds: number | undefined): number =>
+  initialSeconds === undefined || initialSeconds >= 3600 ? 300 : initialSeconds >= 600 ? 60 : 20;

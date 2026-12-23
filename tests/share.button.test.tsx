@@ -7,7 +7,7 @@ let host: HTMLDivElement;
 let root: Root;
 
 /** Mounts the button with a fresh module graph, so the public address is read from the environment as at build time. */
-const mount = async (target: { view: 'live' | 'puzzles'; gameNo?: number; ply?: number }) => {
+const mount = async (target: { gameNo?: number; ply?: number }) => {
   vi.resetModules();
   const { ShareButton } = await import('../src/components/ShareButton');
   await act(() => root.render(<ShareButton target={target} describe="Bu pozisyonun bağlantısı" />));
@@ -35,7 +35,7 @@ describe('share button', () => {
   it('copies the public link to the position and shows it', async () => {
     const copied: string[] = [];
     clipboard(async text => void copied.push(text));
-    const button = await mount({ view: 'live', gameNo: 2, ply: 31 });
+    const button = await mount({ gameNo: 2, ply: 31 });
     expect(button.getAttribute('aria-expanded')).toBe('false');
 
     await act(async () => button.click());
@@ -50,18 +50,10 @@ describe('share button', () => {
     window.history.replaceState(null, '', '/?internal=1&posthog=test&ref=x.com&tour=abc&round=xyz&utm_source=newsletter&parti=9&hamle=99#bulmaca');
     const copied: string[] = [];
     clipboard(async text => void copied.push(text));
-    const button = await mount({ view: 'live', gameNo: 2, ply: 31 });
+    const button = await mount({ gameNo: 2, ply: 31 });
     await act(async () => button.click());
     expect(copied[0]).toBe('https://ozgurakanay.com/satranc/?parti=2&hamle=31');
     expect(copied[0]).not.toMatch(/internal|posthog|ref=|tour|round|utm_|parti=9|hamle=99|bulmaca|localhost/);
-  });
-
-  it('the puzzle corner is shared as its fragment only', async () => {
-    const copied: string[] = [];
-    clipboard(async text => void copied.push(text));
-    const button = await mount({ view: 'puzzles' });
-    await act(async () => button.click());
-    expect(copied).toEqual(['https://ozgurakanay.com/satranc/#bulmaca']);
   });
 
   it('when copying is refused, the link is shown selected and focused, and says so', async () => {
@@ -69,7 +61,7 @@ describe('share button', () => {
     clipboard(async () => {
       throw new DOMException('Write permission denied.', 'NotAllowedError');
     });
-    const button = await mount({ view: 'live', gameNo: 2, ply: 31 });
+    const button = await mount({ gameNo: 2, ply: 31 });
     await act(async () => button.click());
 
     expect(status()).toMatch(/kopyalanamadı/);
@@ -85,7 +77,7 @@ describe('share button', () => {
 
   it('works when the browser has no clipboard interface at all', async () => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
-    const button = await mount({ view: 'live', gameNo: 1, ply: 0 });
+    const button = await mount({ gameNo: 1, ply: 0 });
     await act(async () => button.click());
     expect(status()).toMatch(/kopyalanamadı/);
     expect(field()!.value).toBe('https://ozgurakanay.com/satranc/?parti=1&hamle=0');
@@ -95,7 +87,7 @@ describe('share button', () => {
     clipboard(async () => {
       throw new DOMException('denied', 'NotAllowedError');
     });
-    const button = await mount({ view: 'live', gameNo: 2, ply: 31 });
+    const button = await mount({ gameNo: 2, ply: 31 });
     await act(async () => button.click());
     await act(async () => void field()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     expect(field()).toBeNull();
@@ -108,12 +100,12 @@ describe('share button', () => {
     clipboard(async text => void copied.push(text));
     vi.resetModules();
     const { ShareButton } = await import('../src/components/ShareButton');
-    await act(() => root.render(<ShareButton target={{ view: 'live', gameNo: 2, ply: 31 }} describe="2. parti, 16. hamle" />));
+    await act(() => root.render(<ShareButton target={{ gameNo: 2, ply: 31 }} describe="2. parti, 16. hamle" />));
     const button = host.querySelector<HTMLButtonElement>('.share-btn')!;
     await act(async () => button.click());
 
     // a new move arrives while the panel is open
-    await act(() => root.render(<ShareButton target={{ view: 'live', gameNo: 2, ply: 32 }} describe="2. parti, 16. hamle (siyah)" />));
+    await act(() => root.render(<ShareButton target={{ gameNo: 2, ply: 32 }} describe="2. parti, 16. hamle (siyah)" />));
     expect(field()!.value).toBe('https://ozgurakanay.com/satranc/?parti=2&hamle=31');
     expect(host.querySelector('.share-panel label')?.textContent).toBe('2. parti, 16. hamle');
 
@@ -140,7 +132,7 @@ describe('share button', () => {
       },
     });
     try {
-      const button = await mount({ view: 'live', gameNo: 2, ply: 31 });
+      const button = await mount({ gameNo: 2, ply: 31 });
       await act(async () => button.click());
       expect(document.querySelectorAll('textarea')).toHaveLength(0);
       expect(status()).toMatch(/kopyalanamadı/);
@@ -161,7 +153,7 @@ describe('share button', () => {
     vi.resetModules();
     const { ShareButton } = await import('../src/components/ShareButton');
     const Controls = ({ shareable, gameId }: { shareable: boolean; gameId: string }) => (
-      <div>{shareable && <ShareButton key={gameId} panelHost={slot} target={{ view: 'live', gameNo: 15, ply: 10 }} describe="15. parti, 5. hamle" />}</div>
+      <div>{shareable && <ShareButton key={gameId} panelHost={slot} target={{ gameNo: 15, ply: 10 }} describe="15. parti, 5. hamle" />}</div>
     );
     await act(() => root.render(<Controls shareable gameId="tb1" />));
     await act(async () => host.querySelector<HTMLButtonElement>('.share-btn')!.click());
@@ -188,7 +180,7 @@ describe('share button', () => {
       if (!allow) throw new DOMException('denied', 'NotAllowedError');
       copied.push(text);
     });
-    const button = await mount({ view: 'live', gameNo: 2, ply: 31 });
+    const button = await mount({ gameNo: 2, ply: 31 });
     await act(async () => button.click());
     expect(status()).toMatch(/kopyalanamadı/);
     allow = true;

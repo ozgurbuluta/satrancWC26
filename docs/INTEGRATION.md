@@ -115,7 +115,7 @@ under the same policy:
   `posthog`, and `ref` set to the host of an external referrer. Nothing else
   is passed on, and the page and the frame exchange no messages.
 - **Shared links.** The share button builds its links on `VITE_PUBLIC_URL`
-  and adds only `parti` and `hamle`, or the fragment `#bulmaca`. It never
+  and adds only `parti` and `hamle`. It never
   reads the frame's own address, so `internal`, `posthog`, `ref`, a test
   broadcast or the deployment's hostname cannot end up in a link. Without
   `VITE_PUBLIC_URL` the links point at the deployment itself. A link says

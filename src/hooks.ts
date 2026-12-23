@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { STRINGS, type Strings } from './i18n';
 import { cachedEval, cancelEval, requestEval, scoresVersion, subscribeScores, type EvalResult } from './lib/engine';
 import { useStore } from './store';
@@ -93,3 +93,27 @@ export const useKeyboardBackFromFrames = (): void => {
 export const WIDE_LAYOUT = '(min-width: 1180px)';
 /** Room in the top bar for one square per game. */
 export const GAME_SQUARES = '(min-width: 1280px)';
+
+/** Keeps the active one of a row that scrolls sideways in sight, without moving the page. */
+export const useActiveInView = <T extends HTMLElement>(active: unknown): React.RefObject<T | null> => {
+  const row = useRef<T>(null);
+  useEffect(() => {
+    const el = row.current;
+    const on = el?.querySelector<HTMLElement>('.active');
+    if (el && on) el.scrollLeft = on.offsetLeft - el.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+  }, [active]);
+  return row;
+};
+
+/** Every view keeps its own place on the page: a list is found again where it was left. The board starts at the top. */
+export const useScrollPerView = (view: string): void => {
+  const places = useRef<Record<string, number>>({});
+  useLayoutEffect(() => {
+    window.scrollTo(0, view === 'live' ? 0 : (places.current[view] ?? 0));
+    const remember = () => {
+      places.current[view] = window.scrollY;
+    };
+    window.addEventListener('scroll', remember, { passive: true });
+    return () => window.removeEventListener('scroll', remember);
+  }, [view]);
+};

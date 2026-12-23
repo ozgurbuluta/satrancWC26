@@ -12,7 +12,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(T0);
   localStorage.clear();
-  window.history.replaceState(null, '', '/'); // a test that visits the puzzle corner leaves its fragment behind
+  window.history.replaceState(null, '', '/?tour=qfkdt8mn');
   resetWorld();
   world.rounds = [round(R1, 1, T0 - HOUR, { ongoing: true })];
   world.defaultRoundId = R1;
@@ -175,23 +175,19 @@ describe('a line of the viewer’s own on the board', () => {
     expect(s().viewPly).toBe(0);
   });
 
-  it('cannot be started on another game’s position or from the puzzle corner', async () => {
+  it('cannot be started on another game’s position', async () => {
     const { useStore } = await start();
     const s = () => useStore.getState();
     s().setPreview({ fen: START, label: 'another game' });
     expect(s().analysisMove('e2e4')).toBe(false);
     s().setPreview(null);
-    s().setView('puzzles');
-    expect(s().analysisMove('d2d4')).toBe(false);
     expect(s().analysis).toBeNull();
   });
 
-  it('ends when another game’s position takes the board, and survives a visit to the puzzle corner', async () => {
+  it('ends when another game’s position takes the board', async () => {
     const { useStore } = await start();
     const s = () => useStore.getState();
     s().analysisMove('d2d4');
-    s().setView('puzzles');
-    s().setView('live');
     expect(s().analysis).not.toBeNull();
     s().setPreview({ fen: START, label: 'another game' });
     expect(s().analysis).toBeNull();

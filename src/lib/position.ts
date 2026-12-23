@@ -1,4 +1,4 @@
-// Legal-move helpers shared by puzzles and move prediction. All moves that
+// Legal-move helpers shared by the board and move prediction. All moves that
 // reach the board from a visitor go through here, so only legal ones exist.
 import { Chess, normalizeMove } from 'chessops/chess';
 import { chessgroundDests } from 'chessops/compat';

@@ -5,7 +5,7 @@ import { usePromotion } from '../src/components/MoveEntry';
 
 const FEN = '7k/4P2p/6pK/8/8/8/8/8 w - - 0 1';
 
-it('dismisses a pending promotion when the puzzle changes or resets, even at the same position', async () => {
+it('dismisses a pending promotion when the board changes or resets, even at the same position', async () => {
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);

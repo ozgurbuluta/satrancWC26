@@ -5,6 +5,7 @@ import 'chessground/assets/chessground.cburnett.css';
 // The title's typeface, served from this site (SIL Open Font License). Only the weight axis: two small files.
 import '@fontsource-variable/fraunces/wght.css';
 import './styles.css';
+import './event.css';
 import App from './App';
 import { initAnalytics } from './lib/analytics';
 import { declareCanonical } from './lib/embed';

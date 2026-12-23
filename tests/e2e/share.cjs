@@ -21,7 +21,6 @@ const LINE = ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6', 'O-O', 'Be7']
 // What a visitor's address can carry besides the game and the move. None of it may reach a shared link.
 const NOISE = 'internal=1&posthog=test&ref=x.com&utm_source=tw&utm_campaign=wc&secret=abc';
 const LEAK = /internal|posthog|ref=|utm_|secret|tour|round|127\.0\.0\.1|localhost|vercel/;
-const MATE2 = { id: 'tstM2', fen: '8/3RRp2/5kp1/8/3P1P1p/8/6rr/5K2 w - - 1 1', lastMove: 'g7f6', solution: ['e7f7', 'f6e6', 'd4d5'], rating: 1303, themes: ['mateIn2'] };
 
 const out = process.argv[2] || '.';
 const results = [];
@@ -83,12 +82,11 @@ const shell = http.createServer((req, res) => {
       const u = new URL(route.request().url());
       const cors = { 'access-control-allow-origin': '*' };
       const json = body => route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
-      if (u.pathname.startsWith('/api/puzzle/')) return json({ game: { pgn: '' }, puzzle: MATE2 });
       if (u.pathname.startsWith('/api/broadcast/') && !u.pathname.startsWith('/api/broadcast/-/') && !u.pathname.endsWith('.pgn'))
         return json({ tour: { id: TOUR, name: 'Test', slug: 't', url: '', info: {} }, rounds: [{ id: R1, name: 'Game 1', slug: 'g1', url: '', startsAt: Date.now() - 3600e3, ongoing: true }], defaultRoundId: R1 });
       // `boards: 2` makes the round a tie-break day: two games in one round
       if (u.pathname.endsWith('.pgn')) return route.fulfill({ status: 200, contentType: 'application/x-chess-pgn', headers: cors, body: pgn(LINE.length) + (opts.boards === 2 ? pgn(4, 2) : '') });
-      if (u.pathname.startsWith('/api/broadcast/-/-/')) return json({ round: {}, games: [{ id: 'game0001', thinkTime: 30, players: [] }] });
+      if (u.pathname.startsWith('/api/broadcast/-/-/')) return json({ round: {}, games: [{ id: 'game0001', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', status: '*', thinkTime: 30, players: [{ name: 'Sindarov, Javokhir', fideId: 14205483 }, { name: 'Gukesh D', fideId: 46616543 }] }] });
       return route.fulfill({ status: 404, headers: cors, body: '{}' });
     });
     /** What the system clipboard holds, read from a separate page. */
@@ -257,22 +255,6 @@ const shell = http.createServer((req, res) => {
     await ctx.close();
   }
 
-  // ---- 4. the puzzle corner
-  {
-    const { ctx, errors, clipboard } = await context();
-    const page = await ctx.newPage();
-    await page.goto(`${APP}/?parti=1&hamle=4&${NOISE}#bulmaca`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.puzzle-col cg-board', { timeout: 25000 });
-    await page.waitForTimeout(600);
-    await page.locator('.puzzle-top .share-btn').click();
-    await page.waitForSelector('.share-panel');
-    const held = await clipboard();
-    check('the puzzle corner is shared as the public address and its fragment only', held === `${PUBLIC}#bulmaca`, held);
-    check('its field is labelled as the puzzle corner', (await panel(page).label()) === 'Bulmaca köşesinin bağlantısı');
-    check('no page errors in the puzzle corner', errors.length === 0, errors.join(' | '));
-    await ctx.close();
-  }
-
   // ---- 4b. a round with several boards: the link could not say which one
   {
     const { ctx, errors } = await context({ boards: 2 });
@@ -284,11 +266,6 @@ const shell = http.createServer((req, res) => {
     await page.locator('.games-drawer .board-pick:not(.current)').click();
     await page.waitForTimeout(300);
     check('still none after picking the other board by hand', (await page.locator('.board-actions .share-btn').count()) === 0 && (await page.locator('.share-panel').count()) === 0);
-    check('the puzzle corner keeps its own share button', await (async () => {
-      await page.locator('.viewnav button', { hasText: 'Bulmaca' }).click();
-      await page.waitForSelector('.puzzle-col cg-board', { timeout: 25000 });
-      return (await page.locator('.puzzle-top .share-btn').count()) === 1;
-    })());
     check('no page errors with two boards', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }

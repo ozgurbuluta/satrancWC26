@@ -1,10 +1,14 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { REPO_URL } from './config';
+import { EVENT_TOUR_ID, IS_MATCH, MATCH_TOUR_ID, REPO_URL, TOUR_ID } from './config';
 import { MovesPanel } from './components/AnalysisPanel';
+import { AlertToast } from './components/AlertToast';
 import { Board } from './components/Board';
 import { CatchUpBar } from './components/CatchUpBar';
 import { EngineCard, EvalStrip, WinChance } from './components/EnginePanel';
-import { Header } from './components/Header';
+import { FavouritesView, GamesView, NoBoardYet, OpenGame, QuickBar, TurkishView } from './components/EventViews';
+import { Header, ViewNav } from './components/Header';
+import { startEvent, useEvent } from './eventStore';
+import { stateOf } from './lib/event';
 import { MatchPanel } from './components/MatchPanel';
 import { FlipButton, MoveStrip } from './components/MoveStrip';
 import { PromotionPicker, usePromotion } from './components/MoveEntry';
@@ -13,13 +17,15 @@ import { SettingsPanel } from './components/SettingsPanel';
 import { ShareButton } from './components/ShareButton';
 import { StreamPanel } from './components/StreamPanel';
 import { TimePanel } from './components/TimePanel';
-import { GAME_SQUARES, useEval, useIsMobile, useKeyboardBackFromFrames, useMedia, useNow, useT, WIDE_LAYOUT } from './hooks';
+import { useFavourites } from './favourites';
+import { GAME_SQUARES, useEval, useIsMobile, useKeyboardBackFromFrames, useMedia, useNow, useScrollPerView, useT, WIDE_LAYOUT } from './hooks';
 import { setContext, track, trackOutbound } from './lib/analytics';
 import { displayName, firstMoveSquares, materialFromFen, pvToSan, shortName } from './lib/format';
 import { automaticVideoHeight, panelLeast } from './lib/layout';
 import { seedGameScores } from './lib/quality';
 import { shortcutFor } from './lib/shortcuts';
 import { unlockAudio } from './lib/sound';
+import { startWatching } from './watch';
 import { analysisPosition, AUTO_SWITCH_SEC, canSharePosition, selectGameData, selectGuessFen, selectRoundNo, selectShownPly, useStore } from './store';
 
 // Loaded on first use, so the first paint only carries the board and the analysis tab.
@@ -28,8 +34,6 @@ const ChartsPanel = lazy(() => import('./components/ChartsPanel').then(m => ({ d
 const PredictPanel = lazy(() => import('./components/PredictPanel').then(m => ({ default: m.PredictPanel })));
 // The model's tables are a few hundred KB: they come after the page, not with it.
 const ModelEstimate = lazy(() => import('./components/ModelEstimate').then(m => ({ default: m.ModelEstimate })));
-const PuzzleBoard = lazy(() => import('./components/PuzzleView').then(m => ({ default: m.PuzzleBoard })));
-const PuzzlePanel = lazy(() => import('./components/PuzzleView').then(m => ({ default: m.PuzzlePanel })));
 
 type Tab = 'analysis' | 'predict' | 'similar' | 'charts' | 'match' | 'settings';
 /** Beside the board there is a column for guessing the move; without that column it is a tab. */
@@ -62,14 +66,13 @@ export default function App() {
   const setPreview = useStore(s => s.setPreview);
   const rounds = useStore(s => s.rounds);
   const roundNo = useStore(selectRoundNo);
+  const openRoundId = useStore(s => s.roundId);
   const shareable = useStore(canSharePosition);
   const nextUp = useStore(s => s.nextUp);
   const followLatest = useStore(s => s.followLatest);
   const goToRound = useStore(s => s.goToRound);
   const stayHere = useStore(s => s.stayHere);
   const view = useStore(s => s.view);
-  const setView = useStore(s => s.setView);
-  const movesWhenLeft = useStore(s => s.movesWhenLeft);
   const analysis = useStore(s => s.analysis);
   const analysisMove = useStore(s => s.analysisMove);
   const closeAnalysis = useStore(s => s.closeAnalysis);
@@ -102,9 +105,15 @@ export default function App() {
   // without the left column of a wide window the first tab carries the win chance as well
   const panelParts = { engine: settings.engine, lines: settings.engineLines, winChance: !wide };
 
-  useEffect(() => init(), [init]);
+  useEffect(() => {
+    init();
+    if (IS_MATCH) return;
+    startEvent();
+    startWatching();
+  }, [init]);
   // After a click in the video, a press on the board or anywhere else on the page brings the arrow keys back.
   useKeyboardBackFromFrames();
+  useScrollPerView(view);
 
   // The board is as large as the height allows, so a wide window leaves room on both sides of it. The rail is laid
   // over that room and takes nothing from the board; where there is none, the two buttons stay under the board.
@@ -137,15 +146,21 @@ export default function App() {
   }, [settings.lang]);
 
   // Context that rides on every analytics event.
+  const tourId = useStore(s => s.tour?.id);
+  const sectionId = useEvent(s => s.sections.find(x => x.parts.some(p => p.tourId === tourId))?.id);
+  const starred = useFavourites(s => s.players.length);
   useEffect(() => {
     setContext({
+      event: IS_MATCH ? 'match_2026' : TOUR_ID === EVENT_TOUR_ID ? 'rapid_blitz_2026' : 'other',
+      section: sectionId,
+      favourites: IS_MATCH ? undefined : starred,
       page_lang: settings.lang,
       layout: isMobile ? 'phone' : 'desktop',
       view,
       game_no: roundNo || undefined,
       game_state: paused ? 'paused' : resultVisible ? 'finished' : revealed > 0 ? 'live' : 'upcoming',
     });
-  }, [settings.lang, isMobile, view, roundNo, paused, resultVisible, revealed]);
+  }, [settings.lang, isMobile, view, roundNo, paused, resultVisible, revealed, sectionId, starred]);
 
   // Evaluations that arrive with the feed feed the charts and move quality.
   useEffect(() => {
@@ -155,7 +170,7 @@ export default function App() {
   // Keyboard navigation, and unlock audio on the first interaction.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // the shortcuts drive the live game; the puzzle corner has its own buttons
+      // the shortcuts drive the board; another view has nothing for them to act on
       if (useStore.getState().view !== 'live') return;
       const shortcut = shortcutFor(e, !!document.querySelector('.promo'));
       if (!shortcut) return;
@@ -218,9 +233,10 @@ export default function App() {
   useEffect(() => {
     if (!game) return;
     const names = `${shortName(game.white)} – ${shortName(game.black)}`;
-    if (paused) document.title = `⏸ ${names} · ${t.title}`;
+    const title = IS_MATCH ? t.title : t.eventTitle;
+    if (paused) document.title = `⏸ ${names} · ${title}`;
     else if (revealed > 0 && !resultVisible) document.title = `${Math.ceil(revealed / 2)}. ${names} · ${t.live}`;
-    else document.title = `${names} · ${t.title}`;
+    else document.title = `${names} · ${title}`;
   }, [game, revealed, resultVisible, paused, t]);
 
   const startDrag = (e: React.PointerEvent) => {
@@ -295,7 +311,7 @@ export default function App() {
     if (!game || !resultVisible || !atLiveEdge || preview || line) return null;
     const text = game.result === '1/2-1/2' ? t.draw : `${displayName(game.result === '1-0' ? game.white : game.black)} ${t.wins}`;
     const when =
-      nextRound?.startsAt && !nextRound.finished
+      IS_MATCH && nextRound?.startsAt && !nextRound.finished
         ? new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(nextRound.startsAt)
         : undefined;
     return (
@@ -308,21 +324,25 @@ export default function App() {
 
   // A later game is live or about to start. Unless the viewer declines, the page opens it by itself.
   const nextUpBanner = () => {
-    if (!nextUp || !nextUpRound || preview) return null;
-    const n = rounds.indexOf(nextUpRound) + 1;
+    const board = nextUp?.board;
+    if (!nextUp || (!nextUpRound && !board) || preview) return null;
     const now = Date.now();
-    const started = !!nextUpRound.ongoing || (nextUpRound.startsAt ?? Infinity) <= now;
+    // In the match it is a game of the match; in an event, the next game of the player being followed.
+    const started = board ? stateOf(board) === 'live' : !!nextUpRound?.ongoing || (nextUpRound?.startsAt ?? Infinity) <= now;
+    const said = board
+      ? (started ? t.followedStarted : t.followedSoon).replace('{names}', `${shortName(board.white)} – ${shortName(board.black)}`)
+      : (started ? t.nextStarted : t.nextSoon).replace('{n}', String(rounds.findIndex(r => r.id === nextUp.roundId) + 1));
     const left = Math.min(AUTO_SWITCH_SEC, Math.max(0, AUTO_SWITCH_SEC - Math.floor((now - nextUp.since) / 1000)));
     // The page never moves to another game by itself while the viewer is exploring.
     const counting = followLatest && atLiveEdge && !line;
     return (
       <div className="banner nextup" role="status">
         <span>
-          <b>{(started ? t.nextStarted : t.nextSoon).replace('{n}', String(n))}</b>
+          <b>{said}</b>
           {counting && <span className="muted"> · {t.switchingIn.replace('{s}', String(left))}</span>}
         </span>
         <span className="nextup-actions">
-          <button className="btn" onClick={() => goToRound(nextUp.roundId)}>
+          <button className="btn" onClick={() => (board ? useEvent.getState().open(board, 'manual', useEvent.getState().anchor) : goToRound(nextUp.roundId))}>
             {t.goToGame}
           </button>
           <button className="btn ghost" onClick={stayHere}>
@@ -346,8 +366,11 @@ export default function App() {
         compact={compact}
         panelHost={shareSlot}
         // the position on the board, which is never beyond what this viewer has been shown
-        target={{ view: 'live', gameNo: roundNo, ply: shown }}
-        describe={(shown === 0 ? t.shareGame : t.sharePosition).replace('{g}', String(roundNo)).replace('{m}', String(Math.ceil(shown / 2)))}
+        target={IS_MATCH ? { gameNo: roundNo, ply: shown } : { board: { roundId: openRoundId!, gameId: game.id }, ply: shown }}
+        describe={(IS_MATCH ? (shown === 0 ? t.shareGame : t.sharePosition) : shown === 0 ? t.shareBoardStart : t.shareBoard)
+          .replace('{g}', String(roundNo))
+          .replace('{names}', `${shortName(game.white)} – ${shortName(game.black)}`)
+          .replace('{m}', String(Math.ceil(shown / 2)))}
       />
     );
 
@@ -440,28 +463,36 @@ export default function App() {
           {nextUpBanner() ?? resultBanner()}
           {revealed === 0 && !resultVisible && !paused && !preview && !line && <div className="banner">{t.notStarted}</div>}
           {/* The site's own estimate of the next move of the game, whatever the board is showing. */}
-          {!preview && guessFen && (
+          {/* It was fitted on slow games between the strongest players, so it says nothing about rapid and blitz. */}
+          {IS_MATCH && !preview && guessFen && (
             <Suspense fallback={null}>
               <ModelEstimate game={game} fen={guessFen} evaluation={evaluation} />
             </Suspense>
           )}
         </>
       ) : (
-        <div className="board-skeleton">{loadError ? t.loadError : ''}</div>
+        <div className="board-skeleton">{loadError ? t.loadError : IS_MATCH ? '' : <NoBoardYet />}</div>
       )}
     </section>
   );
 
+  // A list takes the place of the board and of the column beside it. The broadcast stays where it is, and goes on.
+  const listView = view === 'games' ? <GamesView /> : view === 'turkish' ? <TurkishView /> : view === 'favourites' ? <FavouritesView /> : null;
+
   // The left column is there on a wide window unless the viewer has closed it; closed, its parts are in the tabs.
-  const threeColumns = wide && view === 'live' && !settings.leftHidden;
-  const leftClosed = wide && view === 'live' && settings.leftHidden;
+  // Before the first pairings of an event there is no game, and nothing to say beside it.
+  const eventReady = useEvent(s => s.ready);
+  const noGameYet = !IS_MATCH && eventReady && !game;
+  const threeColumns = wide && view === 'live' && !settings.leftHidden && !noGameYet;
+  const leftClosed = wide && view === 'live' && settings.leftHidden && !noGameYet;
   const toggleLeft = (hidden: boolean) => {
     leftToggled.current = true;
     setSetting('leftHidden', hidden);
   };
-  const tabs = threeColumns ? TABS_BESIDE : TABS_ALONE;
+  // An event has its own page of games; the match has its list in a tab.
+  const tabs = (threeColumns ? TABS_BESIDE : TABS_ALONE).filter(id => (noGameYet ? id === 'settings' : IS_MATCH || id !== 'match'));
   // A tab that this layout does not have (guessing, once it has its own column) shows the first one.
-  const openTab = tabs.includes(tab) ? tab : 'analysis';
+  const openTab = tabs.includes(tab) ? tab : tabs[0];
   const winChance = game && fen && <WinChance game={game} evaluation={evaluation} />;
   const predictPanel = game && guessFen && (
     <Suspense fallback={<p className="muted pad">{t.loading}</p>}>
@@ -488,6 +519,39 @@ export default function App() {
     </aside>
   );
 
+  const panel = (
+    <>
+      <div className="tabs" role="tablist">
+        {tabs.map(id => (
+          // "Stockfish" is a name: without the language mark Turkish capitals would make it "STOCKFİSH"
+          <button key={id} role="tab" aria-selected={openTab === id} className={openTab === id ? 'active' : ''} onClick={() => setTab(id)} lang={id === 'analysis' ? 'en' : undefined}>
+            {tabLabel(id)}
+          </button>
+        ))}
+      </div>
+      <div className="tab-body">
+        {openTab === 'analysis' && game && fen && (
+          <>
+            {/* The engine's lines, and the moves of the game under them. */}
+            {/* on a narrow window, where there is no left column at all, the win chance leads this tab */}
+            {!wide && winChance}
+            <EngineCard game={game} fen={fen} shown={shown} evaluation={evaluation} inLine={inLine} />
+            <MovesPanel game={game} shown={shown} lineFrom={inLine && line ? line.rootPly : undefined} />
+          </>
+        )}
+        {/* with the left column closed, its first two cards are this tab: win chance, then guessing */}
+        {openTab === 'predict' && leftClosed && winChance}
+        {openTab === 'predict' && predictPanel}
+        <Suspense fallback={<p className="muted pad">{t.loading}</p>}>
+          {openTab === 'similar' && game && gameFen && <SimilarPanel game={game} fen={gameFen} shown={shown} />}
+          {openTab === 'charts' && game && <ChartsPanel game={game} shown={shown} withTime={!threeColumns} />}
+        </Suspense>
+        {openTab === 'match' && <MatchPanel />}
+        {openTab === 'settings' && <SettingsPanel />}
+      </div>
+    </>
+  );
+
   const sideColumn = (
     <section className="side-col" style={{ ...(videoHeight ? { '--video-h': `${videoHeight}px` } : {}), '--panel-min': `${panelLeast(panelParts)}px` } as React.CSSProperties}>
       <StreamPanel live={view === 'live'} />
@@ -503,52 +567,15 @@ export default function App() {
           onDoubleClick={() => setSetting('videoHeight', 0)}
         />
       )}
-      {view === 'puzzles' ? (
-        <div className="tab-body">
-          <Suspense fallback={<p className="muted pad">{t.loading}</p>}>
-            {/* While paused nothing about the game is hinted at, not even that a move was played. */}
-            <PuzzlePanel onBack={() => setView('live')} newMove={!paused && !resultVisible && movesWhenLeft >= 0 && revealed > movesWhenLeft} />
-          </Suspense>
-        </div>
-      ) : (
-        <>
-          <div className="tabs" role="tablist">
-            {tabs.map(id => (
-              // "Stockfish" is a name: without the language mark Turkish capitals would make it "STOCKFİSH"
-              <button key={id} role="tab" aria-selected={openTab === id} className={openTab === id ? 'active' : ''} onClick={() => setTab(id)} lang={id === 'analysis' ? 'en' : undefined}>
-                {tabLabel(id)}
-              </button>
-            ))}
-          </div>
-          <div className="tab-body">
-            {openTab === 'analysis' && game && fen && (
-              <>
-                {/* The engine's lines, and the moves of the game under them. */}
-                {/* on a narrow window, where there is no left column at all, the win chance leads this tab */}
-                {!wide && winChance}
-                <EngineCard game={game} fen={fen} shown={shown} evaluation={evaluation} inLine={inLine} />
-                <MovesPanel game={game} shown={shown} lineFrom={inLine && line ? line.rootPly : undefined} />
-              </>
-            )}
-            {/* with the left column closed, its first two cards are this tab: win chance, then guessing */}
-            {openTab === 'predict' && leftClosed && winChance}
-            {openTab === 'predict' && predictPanel}
-            <Suspense fallback={<p className="muted pad">{t.loading}</p>}>
-              {openTab === 'similar' && game && gameFen && <SimilarPanel game={game} fen={gameFen} shown={shown} />}
-              {openTab === 'charts' && game && <ChartsPanel game={game} shown={shown} withTime={!threeColumns} />}
-            </Suspense>
-            {openTab === 'match' && <MatchPanel />}
-            {openTab === 'settings' && <SettingsPanel />}
-          </div>
-        </>
-      )}
+      {listView ? <OpenGame /> : panel}
     </section>
   );
 
   return (
-    <div className="app">
+    <div className={`app ${IS_MATCH ? '' : 'event'}`}>
       <Header squares={squares} />
-      <main className={`layout ${threeColumns ? 'three' : ''}`} ref={layoutRef} style={layoutStyle}>
+      {!IS_MATCH && <QuickBar />}
+      <main className={`layout ${threeColumns ? 'three' : ''} ${listView ? 'listing' : ''}`} ref={layoutRef} style={layoutStyle}>
         {threeColumns && leftColumn}
         {leftClosed && (
           <button type="button" className="left-toggle closed" aria-expanded="false" aria-label={t.showLeft} title={t.showLeft} onClick={() => toggleLeft(false)}>
@@ -557,20 +584,20 @@ export default function App() {
             </svg>
           </button>
         )}
-        {view === 'puzzles' ? (
-          <Suspense fallback={<section className="board-col" />}>
-            <PuzzleBoard />
-          </Suspense>
-        ) : (
-          boardColumn
-        )}
+        {listView ?? boardColumn}
         {!isMobile && <div className="divider" onPointerDown={startDrag} role="separator" aria-orientation="vertical" />}
         {sideColumn}
       </main>
+      {!IS_MATCH && <AlertToast />}
+      {!IS_MATCH && isMobile && <ViewNav bottom />}
       <footer className="foot">
         {t.footer}{' '}
         <a href={REPO_URL} target="_blank" rel="noreferrer" onClick={() => trackOutbound(REPO_URL)}>
           {t.source}
+        </a>{' '}
+        {/* the other of the two: the match of November and December, or the event the page opens on */}
+        <a className="foot-other" href={IS_MATCH ? import.meta.env.BASE_URL : `?tour=${MATCH_TOUR_ID}`}>
+          {IS_MATCH ? t.toEvent : t.oldMatch}
         </a>
       </footer>
     </div>

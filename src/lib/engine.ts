@@ -38,8 +38,8 @@ export interface Score {
 
 type Listener = (e: EvalResult) => void;
 
-const isSmallDevice = () =>
-  (navigator.hardwareConcurrency || 4) <= 4 || window.matchMedia?.('(pointer: coarse)').matches;
+export const isSmallDevice = (): boolean =>
+  (navigator.hardwareConcurrency || 4) <= 4 || !!window.matchMedia?.('(pointer: coarse)').matches;
 
 /** Local Stockfish in a web worker. Searches are strictly serialised. */
 class LocalEngine {
@@ -158,6 +158,10 @@ const local = new LocalEngine(3, () => (isSmallDevice() ? 'go depth 18 movetime 
 /** Quick single-line scores for the whole game (graph and move quality). */
 const quick = new LocalEngine(1, () => (isSmallDevice() ? 'go depth 11' : 'go depth 13'));
 
+/** Short looks at games that are not on the board. */
+let closerLook = false;
+const aside = new LocalEngine(1, () => (closerLook ? 'go depth 18 movetime 900' : isSmallDevice() ? 'go depth 12 movetime 200' : 'go depth 14 movetime 350'));
+
 const cache = new Map<string, EvalResult>();
 const scores = new Map<string, Score>();
 let cloudBlockedUntil = 0;
@@ -202,6 +206,21 @@ const recordFromEval = (e: EvalResult) => {
 
 /** Scores that came with the feed (Lichess adds them after a game is analysed). */
 export const seedScore = (fen: string, s: Score) => recordScore(fen, s);
+
+/**
+ * How a position stands at a glance, for a game that is not on the board. One at a time, and never in the way of the
+ * board's own analysis. What is already known at least as well is not worked out again.
+ */
+export const glance = async (fen: string, closer: boolean): Promise<Score | undefined> => {
+  const known = scores.get(fen);
+  if (known && known.depth >= (closer ? 16 : 11)) return known;
+  if (aside.failed) return known;
+  await new Promise<void>(resolve => {
+    closerLook = closer;
+    aside.analyse(fen, recordFromEval, resolve);
+  });
+  return scores.get(fen);
+};
 
 const better = (a: EvalResult, b: EvalResult | undefined, needed: number) => {
   if (!b) return true;

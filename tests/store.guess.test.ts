@@ -150,10 +150,6 @@ describe('guess the move', () => {
     push(R1, live(3));
     expect(canGuess(s())).toBe(true); // a new move, a new chance
 
-    s().setView('puzzles');
-    expect(canGuess(s())).toBe(false);
-    s().setView('live');
-
     s().setSetting('guessMode', false);
     expect(canGuess(s())).toBe(false);
     expect(referencesHeld(s())).toBe(false);

@@ -1,0 +1,298 @@
+{
+ "finished": {
+  "round": {
+   "id": "aq4Oqyux",
+   "name": "Round 9",
+   "slug": "round-9",
+   "finished": true,
+   "startsAt": 1766847900000,
+   "url": "https://lichess.org/broadcast/fide-world-rapid-blitz-championships-2025-rapid-open-1-30/round-9/aq4Oqyux"
+  },
+  "games": [
+   {
+    "id": "m94y0dnm",
+    "name": "Robson, Ray - Carlsen, Magnus",
+    "fen": "6k1/p4pp1/Pp2n2p/8/7P/3p2P1/Q1qN1P2/6K1 w - - 4 44",
+    "players": [
+     {
+      "name": "Robson, Ray",
+      "title": "GM",
+      "rating": 2652,
+      "fideId": 2023970,
+      "fed": "USA",
+      "clock": 1300
+     },
+     {
+      "name": "Carlsen, Magnus",
+      "title": "GM",
+      "rating": 2824,
+      "fideId": 1503014,
+      "fed": "NOR",
+      "clock": 9500
+     }
+    ],
+    "lastMove": "c6c2",
+    "status": "0-1"
+   },
+   {
+    "id": "dlnpmpTY",
+    "name": "Gukesh D - Abdusattorov, Nodirbek",
+    "fen": "8/6r1/1pN5/1P1k3p/1P3K2/6P1/8/8 b - - 6 53",
+    "players": [
+     {
+      "name": "Gukesh D",
+      "title": "GM",
+      "rating": 2692,
+      "fideId": 46616543,
+      "fed": "IND",
+      "clock": 3500
+     },
+     {
+      "name": "Abdusattorov, Nodirbek",
+      "title": "GM",
+      "rating": 2717,
+      "fideId": 14204118,
+      "fed": "UZB",
+      "clock": 8500
+     }
+    ],
+    "lastMove": "f3f4",
+    "status": "0-1"
+   },
+   {
+    "id": "wNEdOECO",
+    "name": "Erdogmus, Yagiz Kaan - Nihal Sarin",
+    "fen": "3rn3/r7/p2b1p2/2NN1k1R/PPP5/3P3K/8/6R1 b - - 3 53",
+    "players": [
+     {
+      "name": "Erdogmus, Yagiz Kaan",
+      "title": "GM",
+      "rating": 2446,
+      "fideId": 44599790,
+      "fed": "TUR",
+      "clock": 5500
+     },
+     {
+      "name": "Nihal Sarin",
+      "title": "GM",
+      "rating": 2664,
+      "fideId": 25092340,
+      "fed": "IND",
+      "clock": 2200
+     }
+    ],
+    "lastMove": "h4h5",
+    "check": "#",
+    "status": "1-0"
+   },
+   {
+    "id": "Ig55yJ31",
+    "name": "Narayanan S L - Nepomniachtchi, Ian",
+    "fen": "8/6K1/5P2/8/8/6k1/8/q7 w - - 4 88",
+    "players": [
+     {
+      "name": "Narayanan S L",
+      "title": "GM",
+      "rating": 2582,
+      "fideId": 5058422,
+      "fed": "IND",
+      "clock": 3500
+     },
+     {
+      "name": "Nepomniachtchi, Ian",
+      "title": "GM",
+      "rating": 2762,
+      "fideId": 4168119,
+      "fed": "RUS",
+      "clock": 61700
+     }
+    ],
+    "lastMove": "a8a1",
+    "status": "0-1"
+   },
+   {
+    "id": "2Y7wZBeL",
+    "name": "Gurel, Ediz - Grandelius, Nils",
+    "fen": "3R1bk1/3n2p1/p3N3/5pN1/7P/7P/P1r5/3K4 b - - 4 51",
+    "players": [
+     {
+      "name": "Gurel, Ediz",
+      "title": "GM",
+      "rating": 2502,
+      "fideId": 44507356,
+      "fed": "TUR",
+      "clock": 21900
+     },
+     {
+      "name": "Grandelius, Nils",
+      "title": "GM",
+      "rating": 2639,
+      "fideId": 1710400,
+      "fed": "SWE",
+      "clock": 2300
+     }
+    ],
+    "lastMove": "e2d1",
+    "status": "1-0"
+   }
+  ]
+ },
+ "live": {
+  "round": {
+   "id": "tvmlCnh6",
+   "name": "Round 8",
+   "slug": "round-8",
+   "ongoing": true,
+   "startsAt": 1797974100000,
+   "url": "https://lichess.org/broadcast/2026-north-american-junior-championship/round-8/tvmlCnh6"
+  },
+  "games": [
+   {
+    "id": "GwUmPZPm",
+    "name": "Colville, Julian - Adewumi, Tanitoluwa",
+    "fen": "r1b1k2r/4nppp/p7/1pB1p3/2p1P3/1B6/PPP3PP/RN3RK1 b kq - 1 15",
+    "players": [
+     {
+      "name": "Colville, Julian",
+      "title": "IM",
+      "rating": 2382,
+      "fideId": 30963273,
+      "fed": "USA",
+      "clock": 552800
+     },
+     {
+      "name": "Adewumi, Tanitoluwa",
+      "title": "IM",
+      "rating": 2491,
+      "fideId": 30966396,
+      "fed": "USA",
+      "clock": 490000
+     }
+    ],
+    "lastMove": "e3c5",
+    "thinkTime": 917,
+    "status": "*"
+   },
+   {
+    "id": "vmdQcaWR",
+    "name": "Ngo, Bach - Das, Aditeya",
+    "fen": "r2q1rk1/1p2bppp/p1b2n2/3p4/N7/1P2P3/PB2BPPP/R2Q1RK1 w - - 0 15",
+    "players": [
+     {
+      "name": "Ngo, Bach",
+      "title": "IM",
+      "rating": 2423,
+      "fideId": 30942268,
+      "fed": "USA",
+      "clock": 501300
+     },
+     {
+      "name": "Das, Aditeya",
+      "title": "FM",
+      "rating": 2353,
+      "fideId": 30975972,
+      "fed": "USA",
+      "clock": 450100
+     }
+    ],
+    "lastMove": "d7c6",
+    "thinkTime": 17,
+    "status": "*"
+   },
+   {
+    "id": "jY773yxn",
+    "name": "Zhu, Linxi - Cherukuri, Nitesh",
+    "fen": "r2qk2r/1p2npbp/p1npb1p1/4p3/2P1P3/N1NBB3/PP3PPP/R2Q1RK1 b kq - 5 11",
+    "players": [
+     {
+      "name": "Zhu, Linxi",
+      "title": "FM",
+      "rating": 2315,
+      "fideId": 39900428,
+      "fed": "USA",
+      "clock": 442300
+     },
+     {
+      "name": "Cherukuri, Nitesh",
+      "title": "FM",
+      "rating": 2295,
+      "fideId": 30978688,
+      "fed": "USA",
+      "clock": 495000
+     }
+    ],
+    "lastMove": "b1a3",
+    "thinkTime": 76,
+    "status": "*"
+   }
+  ]
+ },
+ "tours2026": [
+  {
+   "id": "wUgQa6Qd",
+   "name": "Rapid | Open | Boards 1-30"
+  },
+  {
+   "id": "TJVFnFcL",
+   "name": "Rapid | Open | Boards 31+"
+  },
+  {
+   "id": "ZgU5O7qM",
+   "name": "Rapid | Women"
+  },
+  {
+   "id": "6IfWO9Z4",
+   "name": "Blitz | Stage 1 | Open | Boards 1-30"
+  },
+  {
+   "id": "at3BwiaH",
+   "name": "Blitz | Stage 1 | Open | Boards 31+"
+  },
+  {
+   "id": "rsPSCskS",
+   "name": "Blitz | Stage 1 | Women"
+  },
+  {
+   "id": "PVuyLaQd",
+   "name": "Blitz | Stage 2 | Open"
+  },
+  {
+   "id": "ohoeQnUv",
+   "name": "Blitz | Stage 2 | Women"
+  }
+ ],
+ "tours2025": [
+  {
+   "id": "YqSZq8XJ",
+   "name": "Blitz Open Knockout"
+  },
+  {
+   "id": "DbgX4VQD",
+   "name": "Blitz Women Knockout"
+  },
+  {
+   "id": "LayZFpsL",
+   "name": "Blitz Open 1-30"
+  },
+  {
+   "id": "3z7czH1E",
+   "name": "Blitz Open 31+"
+  },
+  {
+   "id": "NQorGmV3",
+   "name": "Blitz Women"
+  },
+  {
+   "id": "eh5vhBX4",
+   "name": "Rapid Open 1-30"
+  },
+  {
+   "id": "GPRDg7Hm",
+   "name": "Rapid Open 31+"
+  },
+  {
+   "id": "GybFd02o",
+   "name": "Rapid Women"
+  }
+ ]
+}

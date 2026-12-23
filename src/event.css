@@ -1,0 +1,1186 @@
+/* An event played on many boards: the way between its views, the lists of games and players, and the small boards. */
+
+.app.event {
+  --quick-h: 0px;
+}
+
+.app.event:has(.quickbar) {
+  --quick-h: 54px;
+}
+
+/* ---------- top bar ---------- */
+
+/* The one dark surface of the page: the name, the views and what is live, apart from everything that changes below. */
+.event .top {
+  --ink: #101c27;
+  --ink-2: #1f2f3d;
+  --on-ink: #f2f6f9;
+  --on-ink-quiet: #aebdca;
+  background: var(--ink);
+  border-bottom-color: var(--ink);
+  color: var(--on-ink);
+}
+
+.event .top button:focus-visible {
+  outline-color: var(--on-ink);
+}
+
+.event .brand h1 {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.event .brand p {
+  color: var(--on-ink-quiet);
+}
+
+.event .logo-tile {
+  fill: var(--on-ink);
+}
+
+.event .logo-piece {
+  fill: var(--ink);
+}
+
+.event .top .viewnav {
+  background: none;
+  border: 0;
+  padding: 0;
+  gap: 2px;
+}
+
+.event .top .viewnav button {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-ink-quiet);
+  transition: background 0.15s, color 0.15s;
+}
+
+.event .top .viewnav button:hover {
+  color: var(--on-ink);
+}
+
+.event .top .viewnav button.active {
+  background: var(--ink-2);
+  color: var(--on-ink);
+}
+
+.event .top .nav-count {
+  background: rgba(242, 246, 249, 0.16);
+}
+
+.event .top .lang,
+.event .top .pill:not(.live):not(.paused) {
+  background: var(--ink-2);
+  border-color: transparent;
+  color: var(--on-ink);
+}
+
+.event .top .pill .lbl {
+  color: var(--on-ink-quiet);
+}
+
+.event .top .viewnav {
+  margin-left: 10px;
+}
+
+.event .top .top-right {
+  margin-left: auto;
+}
+
+.viewnav button,
+.bottomnav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.nav-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--ghost-strong);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- going back and forth ---------- */
+
+.quickbar {
+  height: var(--quick-h);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.quick-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.quick-row::-webkit-scrollbar {
+  display: none;
+}
+
+.quick {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.quick:hover {
+  background: var(--panel-2);
+}
+
+.quick.active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.quick.add {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  border-style: dashed;
+}
+
+.quick-names {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  max-width: 128px;
+}
+
+.quick-names > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.quick-names b {
+  font-size: 13px;
+}
+
+.quick-names span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* Room for the longest thing it usually says, so the chips after it do not move with every second. */
+.quick-end {
+  min-width: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.quick-end.p0,
+.quick-end.p1,
+.quick-end.p2 {
+  min-width: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.quick-end.p2 {
+  color: var(--ok-text);
+}
+
+.quick-eval {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.quick-eval.good {
+  color: var(--ok-text);
+}
+
+.quick-eval.bad {
+  color: var(--bad-text);
+}
+
+/* The colour of the pieces. */
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid var(--piece-edge);
+}
+
+.dot.white {
+  background: var(--white-piece);
+}
+
+.dot.black {
+  background: var(--black-piece);
+  border-color: var(--black-piece);
+}
+
+/* ---------- lists ---------- */
+
+.list-view {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.list-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.list-head p {
+  margin: 0;
+}
+
+.list-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.list-title {
+  margin: 2px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.list-title span {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.list-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.list-group h3 {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  margin: 0;
+  padding: 28px 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  text-align: center;
+  color: var(--muted);
+}
+
+.search {
+  position: relative;
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+
+.search svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  height: 38px;
+  padding: 0 36px 0 34px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--panel);
+  font-size: 14px;
+  appearance: none;
+}
+
+.search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-clear {
+  position: absolute;
+  right: 2px;
+  top: 1px;
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.list-bar .seg button,
+.list-bar .chip {
+  min-height: 36px;
+}
+
+.layout-pick {
+  margin-left: auto;
+}
+
+/* The rounds of the competition, one row that scrolls where it does not fit. */
+.round-strip {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 1px;
+}
+
+.round-btn {
+  position: relative;
+  flex: none;
+  min-width: 38px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.round-btn.done,
+.round-btn.live {
+  color: var(--text);
+}
+
+.round-btn:hover {
+  background: var(--panel-2);
+}
+
+.round-btn.live::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.round-btn.active {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--panel);
+}
+
+.live-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--danger-strong);
+  font-weight: 700;
+}
+
+.list-title .live-dot {
+  color: var(--danger-strong);
+}
+
+.live-dot::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+/* ---------- a board as a card ---------- */
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+  gap: 12px;
+}
+
+.board-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  /* A round can have more than a hundred boards: only those in view are drawn. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 280px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.board-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow);
+}
+
+.board-card.open {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* The whole card is the button. The stars lie above it. */
+.card-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.star {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -5px -7px -5px 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.star:hover {
+  background: var(--ghost);
+}
+
+.star path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+
+.star.on {
+  color: var(--star);
+}
+
+.star.on path {
+  fill: currentColor;
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 16px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.card-meta > :last-child:not(:first-child) {
+  margin-left: auto;
+}
+
+.card-score {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.on-board {
+  color: var(--accent-strong);
+}
+
+.side-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 24px;
+  font-size: 13px;
+}
+
+.side-row.focus .side-name,
+.side-row.won .side-name {
+  font-weight: 700;
+}
+
+.flag {
+  flex: none;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.side-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.side-points {
+  flex: none;
+  min-width: 14px;
+  text-align: right;
+}
+
+.side-clock {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.side-clock.running {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.side-clock.low {
+  color: var(--bad-text);
+}
+
+.card-board {
+  display: flex;
+  gap: 4px;
+}
+
+.mini-board {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 5px;
+  overflow: hidden;
+  background: conic-gradient(var(--dark-sq) 25%, var(--light-sq) 0 50%, var(--dark-sq) 0 75%, var(--light-sq) 0) 0 0 / 25% 25%;
+}
+
+.mini-board piece {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  background-size: cover;
+}
+
+.mini-last {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  background: var(--last-move);
+}
+
+.board-card.held .mini-board {
+  opacity: 0.45;
+}
+
+/* The engine's view, from the side of the player shown below. */
+.card-eval {
+  flex: none;
+  position: relative;
+  width: 7px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--black-piece);
+  border: 1px solid var(--piece-edge);
+}
+
+.card-eval i {
+  position: absolute;
+  inset: auto 0 0 0;
+  background: var(--white-piece);
+}
+
+.card-eval:has(i.black) {
+  background: var(--white-piece);
+}
+
+.card-eval i.black {
+  background: var(--black-piece);
+}
+
+/* ---------- a board as a line ---------- */
+
+.board-list,
+.player-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.board-line {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.board-line:first-child,
+.player-row:first-child {
+  border-top: 0;
+}
+
+.board-line:hover,
+.board-line.open {
+  background: var(--panel-2);
+}
+
+.board-line.open .line-no {
+  color: var(--accent-strong);
+}
+
+.line-no {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.line-side {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.line-side .star {
+  margin: -4px 0;
+}
+
+.line-side.black {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.line-side .rating,
+.player-row .rating {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.line-mid {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- players ---------- */
+
+.player-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+}
+
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 3px 12px 3px 8px;
+  /* drawn on every row but hidden behind the edge of the list on the first ones */
+  box-shadow: 0 -1px 0 var(--line);
+}
+
+.player-row .star {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+}
+
+.player-row-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.player-row-name .name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.small-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+
+/* ---------- under the video while a list is open ---------- */
+
+.open-game .btn {
+  min-height: 38px;
+}
+
+.open-names {
+  display: none;
+}
+
+.open-game {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-self: center;
+  width: min(100%, 250px);
+}
+
+/* ---------- before the first round ---------- */
+
+.before-event {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  max-width: 460px;
+}
+
+.before-event .mini-board {
+  flex: none;
+  width: 200px;
+  margin-bottom: 8px;
+}
+
+.before-event p {
+  margin: 0;
+}
+
+.before-event p:first-of-type {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.before-actions .btn {
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+.before-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* ---------- desktop: what stays in view ---------- */
+
+@media (min-width: 901px) {
+  .event .top {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+
+  /* The followed games stay at hand, however far down a list one has gone. */
+  .event .quickbar {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 29;
+  }
+
+  .event .board-col {
+    top: calc(var(--header-h) + var(--quick-h) + 12px);
+    width: min(100%, max(320px, calc(100dvh - 274px - var(--quick-h))));
+  }
+
+  .event .side-col {
+    min-height: calc(100dvh - var(--header-h) - var(--quick-h) - 24px);
+  }
+
+  /* A long list scrolls past the broadcast, which stays. */
+  .listing .side-col {
+    position: sticky;
+    top: calc(var(--header-h) + var(--quick-h) + 12px);
+    align-self: start;
+  }
+
+  .listing .list-view {
+    padding-bottom: 20px;
+  }
+}
+
+/* ---------- phone ---------- */
+
+.bottomnav {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  display: flex;
+  padding: 0 4px env(safe-area-inset-bottom);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+
+.bottomnav button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 56px;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.bottomnav button.active {
+  color: var(--accent-strong);
+}
+
+.bottomnav .nav-count {
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 8px);
+  min-width: 16px;
+  padding: 0 4px;
+  line-height: 16px;
+  font-size: 10.5px;
+  background: var(--panel-3);
+  color: var(--text);
+}
+
+@media (max-width: 900px) {
+  .app.event:has(.quickbar) {
+    --quick-h: 50px;
+  }
+
+  .app.event {
+    padding-bottom: calc(57px + env(safe-area-inset-bottom));
+  }
+
+  .event .brand {
+    display: flex;
+    flex: 1 1 auto;
+  }
+
+  .event .brand > div {
+    display: block;
+  }
+
+  .event .logo {
+    width: 30px;
+    height: 30px;
+  }
+
+  .event .top {
+    flex-wrap: nowrap;
+  }
+
+  /* the views are at the bottom of a phone, in reach of the thumb */
+  .event .top .viewnav {
+    display: none;
+  }
+
+  .quick-row {
+    padding: 0 8px;
+  }
+
+  .quick {
+    height: 40px;
+  }
+
+  .list-view {
+    order: 4;
+    padding: 0 8px;
+  }
+
+  .open-game {
+    order: 3;
+    width: 100%;
+    padding: 0 8px;
+  }
+
+  /* On a phone the open game is a way back, not a second board. */
+  .open-game .board-card {
+    display: none;
+  }
+
+  .open-game .btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--accent-strong);
+    white-space: nowrap;
+  }
+
+  .open-game .open-names {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+  }
+
+  .listing .stream-top {
+    display: none;
+  }
+
+  .board-grid {
+    grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+    gap: 8px;
+  }
+
+  .search {
+    order: -1;
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .search input {
+    height: 44px;
+    /* smaller text makes a phone zoom into the field */
+    font-size: 16px;
+  }
+
+  .search-clear {
+    height: 42px;
+    width: 42px;
+  }
+
+  .list-bar .seg button,
+  .list-bar .chip,
+  .round-btn {
+    min-height: 40px;
+  }
+
+  .round-btn {
+    min-width: 42px;
+  }
+
+  .star {
+    width: 40px;
+    height: 40px;
+    margin: -8px -9px -8px -4px;
+  }
+
+  .player-row .star {
+    width: 44px;
+    height: 44px;
+  }
+
+  .player-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .small-btn {
+    min-height: 40px;
+  }
+
+  /* Two rows per game, each player with their own clock or result beside the name. */
+  .board-line {
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    grid-template-areas: 'no white mid' 'no black mid';
+    gap: 0 8px;
+    padding: 6px 10px;
+  }
+
+  .line-no {
+    grid-area: no;
+  }
+
+  .line-side.white {
+    grid-area: white;
+  }
+
+  .line-side.black {
+    grid-area: black;
+    flex-direction: row;
+    text-align: left;
+  }
+
+  .line-side .star {
+    margin: -6px 0 -6px auto;
+  }
+
+  .line-mid {
+    grid-area: mid;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+    min-width: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick,
+  .board-card {
+    transition: none;
+  }
+}
+
+/* ---------- a word about a favourite ---------- */
+
+.toast-region {
+  position: fixed;
+  /* over the lower end of the panel under the video: never over the board, its clocks or its buttons */
+  right: 18px;
+  bottom: 18px;
+  z-index: 45;
+  width: clamp(300px, 28vw, 400px);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 6px 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 2px 4px var(--ghost), 0 12px 32px var(--ghost-strong);
+  pointer-events: auto;
+}
+
+.toast-star {
+  flex: none;
+  color: var(--star);
+}
+
+.toast-star path {
+  fill: currentColor;
+}
+
+.toast p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.toast p span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.toast p i {
+  margin-left: 8px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.toast .btn {
+  flex: none;
+  min-height: 36px;
+  font-size: 13px;
+}
+
+.toast-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .toast-region {
+    right: 8px;
+    bottom: calc(65px + env(safe-area-inset-bottom));
+    width: calc(100vw - 16px);
+  }
+
+  .toast .btn,
+  .toast-close {
+    min-height: 40px;
+  }
+
+  .toast-close {
+    width: 40px;
+  }
+}
+
+/* ---------- the player while no stream is on ---------- */
+
+.player-frame.stream-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  background: #101c27;
+  color: #f2f6f9;
+  text-align: center;
+}
+
+.stream-wait p {
+  margin: 0;
+  max-width: 30ch;
+  line-height: 1.45;
+}
+
+.stream-wait .btn {
+  min-height: 44px;
+  padding: 0 18px;
+}
