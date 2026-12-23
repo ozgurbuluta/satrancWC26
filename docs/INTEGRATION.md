@@ -111,15 +111,16 @@ under the same policy:
 - **Referrer policy:** `strict-origin`, so the frame learns the site, not the
   address.
 - **Deep links.** `shell.js` copies an allowlist from the page's address into
-  the frame's: `parti` (game number), `hamle` (half-move), `internal`,
+  the frame's: `parti` (game number), `oyun` (a board of an event, as the
+  Lichess ids of its round and its game), `hamle` (half-move), `internal`,
   `posthog`, and `ref` set to the host of an external referrer. Nothing else
   is passed on, and the page and the frame exchange no messages.
 - **Shared links.** The share button builds its links on `VITE_PUBLIC_URL`
-  and adds only `parti` and `hamle`. It never
+  and adds only `parti` or `oyun`, and `hamle`. It never
   reads the frame's own address, so `internal`, `posthog`, `ref`, a test
   broadcast or the deployment's hostname cannot end up in a link. Without
-  `VITE_PUBLIC_URL` the links point at the deployment itself. A link says
-  which round and which half-move, not which board, so the button is shown
+  `VITE_PUBLIC_URL` the links point at the deployment itself. A link to the
+  match says which round and which half-move, not which board, so there the button is shown
   only when the round has exactly one game. The address contract is not
   widened for tie-break days.
 - **Height.** The frame is fixed to the viewport and scrolls inside. Safe-area

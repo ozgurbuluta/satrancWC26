@@ -55,16 +55,14 @@ export const shareBase = (publicUrl: string | undefined, own: { origin: string; 
  * position without its game is never linked.
  */
 export const buildShareUrl = (target: ShareTarget, publicUrl: string | undefined, own: { origin: string; basePath: string }): string => {
+  const base = shareBase(publicUrl, own);
   if (target.board) {
-    // On this deployment's own address: the page around it hands on the links to the match, and does not know these.
     const id = `${target.board.roundId}.${target.board.gameId}`;
-    const base = shareBase(undefined, own);
     if (!boardRef(id)) return base;
     const query = new URLSearchParams({ oyun: id });
     if (inRange(target.ply, 0, MAX_PLY)) query.set('hamle', String(target.ply));
     return `${base}?${query.toString()}`;
   }
-  const base = shareBase(publicUrl, own);
   if (!inRange(target.gameNo, 1, MAX_GAME_NO)) return base;
   const query = new URLSearchParams({ parti: String(target.gameNo) });
   if (inRange(target.ply, 0, MAX_PLY)) query.set('hamle', String(target.ply));

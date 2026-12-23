@@ -12,6 +12,7 @@
   // Only these, and only in these shapes.
   var allowed = {
     parti: /^\d{1,2}$/, // game number
+    oyun: /^[A-Za-z0-9]{8}\.[A-Za-z0-9]{8}$/, // a board of an event: its round and its game on Lichess
     hamle: /^\d{1,3}$/, // half-move to show
     internal: /^[01]$/, // marks the owner's own visits in the chess site's statistics
     posthog: /^(test|off)$/, // marks a test tab
