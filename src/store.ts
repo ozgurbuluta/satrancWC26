@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { CHAMPION_FIDE_ID, FORCED_ROUND_ID, GAMES_IN_MATCH, IS_MATCH, LINKED_BOARD, LINKED_GAME_NO, LINKED_PLY, STREAM_PRESETS, TOUR_ID } from './config';
+import { CHAMPION_FIDE_ID, EVENT_TOUR_ID, FORCED_ROUND_ID, GAMES_IN_MATCH, IS_MATCH, LINKED_BOARD, LINKED_GAME_NO, LINKED_PLY, STREAM_PRESETS, TOUR_ID } from './config';
 import type { Lang } from './i18n';
 import { track } from './lib/analytics';
 import { engineLineCount } from './lib/engine-settings';
@@ -1050,7 +1050,9 @@ export const selectRoundNo = (s: State): number => s.rounds.findIndex(r => r.id 
 export const canSharePosition = (s: State): boolean => {
   // A line of the viewer's own cannot be put into a link, and a link to some game move would not be what is on the board.
   if (s.analysis) return false;
-  if (!IS_MATCH || selectRoundNo(s) < 1 || !s.gameId) return false;
+  // A board of the event has an address of its own. A broadcast opened with ?tour= does not travel with a link.
+  if (!IS_MATCH) return TOUR_ID === EVENT_TOUR_ID && !!s.gameId && !!s.games[s.gameId];
+  if (selectRoundNo(s) < 1 || !s.gameId) return false;
   const known = Object.keys(s.games);
   return known.length === 1 && known[0] === s.gameId;
 };

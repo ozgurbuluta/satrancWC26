@@ -243,6 +243,37 @@ describe('favourites', () => {
   });
 });
 
+describe('a link to a board', () => {
+  it('is offered for the event this page is about, and leads back to that board', async () => {
+    const { canSharePosition, useStore } = await bootEvent();
+    expect(canSharePosition(useStore.getState())).toBe(false); // opened with ?tour=
+
+    fake.tours = { wUgQa6Qd: fake.tours.tA };
+    window.history.replaceState(null, '', '/');
+    const home = await bootEvent();
+    const s = home.useStore.getState();
+    expect(home.canSharePosition(s)).toBe(true);
+    expect(s.gameId).toBe('gCarlsen');
+  });
+});
+
+describe('which broadcast the page opens on', () => {
+  const at = async (url: string) => {
+    window.history.replaceState(null, '', url);
+    vi.resetModules();
+    const { TOUR_ID, IS_MATCH } = await import('../src/config');
+    return [TOUR_ID, IS_MATCH];
+  };
+
+  it('is the event, while links to games of the match still open the match', async () => {
+    expect(await at('/')).toEqual(['wUgQa6Qd', false]);
+    expect(await at('/?internal=1&ref=x.com')).toEqual(['wUgQa6Qd', false]);
+    expect(await at('/?parti=3&hamle=24')).toEqual(['qfkdt8mn', true]);
+    expect(await at('/?tour=qfkdt8mn')).toEqual(['qfkdt8mn', true]);
+    expect(await at('/?oyun=aq4Oqyux.m94y0dnm')).toEqual(['wUgQa6Qd', false]);
+  });
+});
+
 it('one tournament without a group is a list of its own', async () => {
   fake.tours = { tA: { name: 'Masters', rounds: [roundInfo('a1', 1, T0, { ongoing: true })] } };
   const { useEvent, useStore } = await bootEvent();

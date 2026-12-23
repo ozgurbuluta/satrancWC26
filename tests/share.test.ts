@@ -57,6 +57,14 @@ describe('share links', () => {
     }
   });
 
+  it('a board of the event is linked on this deployment, by its round and its game', () => {
+    const board = { roundId: 'aq4Oqyux', gameId: 'm94y0dnm' };
+    const url = buildShareUrl({ board, ply: 24 }, PUBLIC, OWN);
+    expect(url).toBe('https://satrancwc26.vercel.app/?oyun=aq4Oqyux.m94y0dnm&hamle=24');
+    expect(readShareParams(new URL(url).search)).toEqual({ gameNo: undefined, ply: 24, board });
+    expect(buildShareUrl({ board: { roundId: 'x&y=1', gameId: 'm94y0dnm' }, ply: 24 }, PUBLIC, OWN)).toBe('https://satrancwc26.vercel.app/');
+  });
+
   it('reading a link ignores anything malformed or out of range', () => {
     expect(readShareParams('?parti=3&hamle=24&internal=1&ref=x.com')).toEqual({ gameNo: 3, ply: 24 });
     expect(readShareParams('?parti=0&hamle=601')).toEqual({ gameNo: undefined, ply: undefined });

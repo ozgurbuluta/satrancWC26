@@ -65,6 +65,7 @@ export default function App() {
   const setPreview = useStore(s => s.setPreview);
   const rounds = useStore(s => s.rounds);
   const roundNo = useStore(selectRoundNo);
+  const openRoundId = useStore(s => s.roundId);
   const shareable = useStore(canSharePosition);
   const nextUp = useStore(s => s.nextUp);
   const followLatest = useStore(s => s.followLatest);
@@ -358,8 +359,11 @@ export default function App() {
         compact={compact}
         panelHost={shareSlot}
         // the position on the board, which is never beyond what this viewer has been shown
-        target={{ gameNo: roundNo, ply: shown }}
-        describe={(shown === 0 ? t.shareGame : t.sharePosition).replace('{g}', String(roundNo)).replace('{m}', String(Math.ceil(shown / 2)))}
+        target={IS_MATCH ? { gameNo: roundNo, ply: shown } : { board: { roundId: openRoundId!, gameId: game.id }, ply: shown }}
+        describe={(IS_MATCH ? (shown === 0 ? t.shareGame : t.sharePosition) : shown === 0 ? t.shareBoardStart : t.shareBoard)
+          .replace('{g}', String(roundNo))
+          .replace('{names}', `${shortName(game.white)} – ${shortName(game.black)}`)
+          .replace('{m}', String(Math.ceil(shown / 2)))}
       />
     );
 
