@@ -5,7 +5,7 @@ import { useActiveInView, useIsMobile, useNow, useT } from '../hooks';
 import type { Strings } from '../i18n';
 import { pointsOf, scoreBefore, sideOf, stateOf, type Board, type EventRound, type Section } from '../lib/event';
 import { displayName, fedFlag, formatEval, formatPoints, shortName } from '../lib/format';
-import { fold, ROSTER, searchPlayers, type Player } from '../lib/players';
+import { fold, ratingOf, ROSTER, searchPlayers, type Player } from '../lib/players';
 import { isHeldBack, useStore } from '../store';
 import { BoardCard, BoardLine, MiniBoard, Star, useBoardScore, SideClock } from './BoardCard';
 
@@ -259,7 +259,7 @@ function PlayerRow({ player, seat, note }: { player: Player; seat?: Seat; note?:
         {player.title && <span className="title-badge">{player.title}</span>}
         <span className="name">{name}</span>
       </span>
-      {(player.rapid ?? player.blitz) && <span className="rating">{player.rapid ?? player.blitz}</span>}
+      {ratingOf(player) > 0 && <span className="rating">{ratingOf(player)}</span>}
       {seat ? (
         <button type="button" className="btn small-btn" onClick={() => goTo(seat.board, player.id)} aria-label={t.openBoardOf.replace('{names}', name)}>
           {t.boardNo.replace('{n}', String(seat.board.no))}
@@ -277,12 +277,13 @@ function Unseated({ followed, current }: { followed: Followed[]; current: Curren
   const boards = useEvent(s => s.boards);
   const without = followed.filter(x => !x.seat);
   if (!without.length) return null;
+  // Before the pairings nobody has a board yet, and it is not said of every single one.
   const waiting = (p: Player) => current.some(c => c.section.women === p.women && !boardsOf(c.round, boards).length);
   return (
     <div className="list-group">
       <ul className="player-list">
         {without.map(x => (
-          <PlayerRow key={x.player.id} player={x.player} note={waiting(x.player) ? t.waitingPairings : t.notSeated} />
+          <PlayerRow key={x.player.id} player={x.player} note={waiting(x.player) ? undefined : t.notSeated} />
         ))}
       </ul>
     </div>
@@ -500,8 +501,11 @@ export function QuickBar() {
     const top = turkish.length ? turkish : current.slice(0, 1).flatMap(c => boardsOf(c.round, boards).map(board => ({ board, focus: board.white.fideId })));
     return top.slice(0, QUICK_MAX);
   }, [stars, extra, current, boards]);
+  const ready = useEvent(s => s.ready);
   const openId = useStore(s => s.gameId);
   const row = useActiveInView<HTMLDivElement>(`${openId}:${chips.length}`);
+  // Before the first pairings there is nothing to go back and forth between.
+  if (ready && !chips.length) return null;
   return (
     <nav className="quickbar" aria-label={t.quickSwitch}>
       <div className="quick-row" ref={row}>

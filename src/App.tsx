@@ -469,16 +469,19 @@ export default function App() {
   const listView = view === 'games' ? <GamesView /> : view === 'turkish' ? <TurkishView /> : view === 'favourites' ? <FavouritesView /> : null;
 
   // The left column is there on a wide window unless the viewer has closed it; closed, its parts are in the tabs.
-  const threeColumns = wide && view === 'live' && !settings.leftHidden;
-  const leftClosed = wide && view === 'live' && settings.leftHidden;
+  // Before the first pairings of an event there is no game, and nothing to say beside it.
+  const eventReady = useEvent(s => s.ready);
+  const noGameYet = !IS_MATCH && eventReady && !game;
+  const threeColumns = wide && view === 'live' && !settings.leftHidden && !noGameYet;
+  const leftClosed = wide && view === 'live' && settings.leftHidden && !noGameYet;
   const toggleLeft = (hidden: boolean) => {
     leftToggled.current = true;
     setSetting('leftHidden', hidden);
   };
   // An event has its own page of games; the match has its list in a tab.
-  const tabs = (threeColumns ? TABS_BESIDE : TABS_ALONE).filter(id => IS_MATCH || id !== 'match');
+  const tabs = (threeColumns ? TABS_BESIDE : TABS_ALONE).filter(id => (noGameYet ? id === 'settings' : IS_MATCH || id !== 'match'));
   // A tab that this layout does not have (guessing, once it has its own column) shows the first one.
-  const openTab = tabs.includes(tab) ? tab : 'analysis';
+  const openTab = tabs.includes(tab) ? tab : tabs[0];
   const winChance = game && fen && <WinChance game={game} evaluation={evaluation} />;
   const predictPanel = game && guessFen && (
     <Suspense fallback={<p className="muted pad">{t.loading}</p>}>

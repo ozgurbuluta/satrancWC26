@@ -1,6 +1,10 @@
 /* An event played on many boards: the way between its views, the lists of games and players, and the small boards. */
 
 .app.event {
+  --quick-h: 0px;
+}
+
+.app.event:has(.quickbar) {
   --quick-h: 54px;
 }
 
@@ -731,6 +735,11 @@
   color: var(--text);
 }
 
+.before-actions .btn {
+  min-height: 44px;
+  padding: 0 18px;
+}
+
 .before-actions {
   display: flex;
   flex-wrap: wrap;
@@ -810,8 +819,11 @@
 }
 
 @media (max-width: 900px) {
-  .app.event {
+  .app.event:has(.quickbar) {
     --quick-h: 50px;
+  }
+
+  .app.event {
     padding-bottom: calc(57px + env(safe-area-inset-bottom));
   }
 

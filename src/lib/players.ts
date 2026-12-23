@@ -20,16 +20,21 @@ type Row = [id: string, name: string, title: string, fed: string, rapid: number,
 /** Bits of the starting lists in `roster.json`: open rapid, open blitz, women's rapid, women's blitz. */
 const WOMEN = 4 | 8;
 
+/** The rating a list shows: rapid, or blitz for someone who only plays that. */
+export const ratingOf = (p: Player): number => p.rapid ?? p.blitz ?? 0;
+
 /** The starting lists, strongest first. */
-export const ROSTER: Player[] = (roster as Row[]).map(([id, name, title, fed, rapid, blitz, lists]) => ({
-  id,
-  name,
-  title: title || undefined,
-  fed,
-  rapid: rapid || undefined,
-  blitz: blitz || undefined,
-  women: (lists & WOMEN) !== 0,
-}));
+export const ROSTER: Player[] = (roster as Row[])
+  .map(([id, name, title, fed, rapid, blitz, lists]) => ({
+    id,
+    name,
+    title: title || undefined,
+    fed,
+    rapid: rapid || undefined,
+    blitz: blitz || undefined,
+    women: (lists & WOMEN) !== 0,
+  }))
+  .sort((a, b) => ratingOf(b) - ratingOf(a));
 
 const byId = new Map(ROSTER.map(p => [p.id, p]));
 export const rosterPlayer = (id: string | undefined): Player | undefined => (id ? byId.get(id) : undefined);
