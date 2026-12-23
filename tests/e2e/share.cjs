@@ -86,7 +86,7 @@ const shell = http.createServer((req, res) => {
         return json({ tour: { id: TOUR, name: 'Test', slug: 't', url: '', info: {} }, rounds: [{ id: R1, name: 'Game 1', slug: 'g1', url: '', startsAt: Date.now() - 3600e3, ongoing: true }], defaultRoundId: R1 });
       // `boards: 2` makes the round a tie-break day: two games in one round
       if (u.pathname.endsWith('.pgn')) return route.fulfill({ status: 200, contentType: 'application/x-chess-pgn', headers: cors, body: pgn(LINE.length) + (opts.boards === 2 ? pgn(4, 2) : '') });
-      if (u.pathname.startsWith('/api/broadcast/-/-/')) return json({ round: {}, games: [{ id: 'game0001', thinkTime: 30, players: [] }] });
+      if (u.pathname.startsWith('/api/broadcast/-/-/')) return json({ round: {}, games: [{ id: 'game0001', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', status: '*', thinkTime: 30, players: [{ name: 'Sindarov, Javokhir', fideId: 14205483 }, { name: 'Gukesh D', fideId: 46616543 }] }] });
       return route.fulfill({ status: 404, headers: cors, body: '{}' });
     });
     /** What the system clipboard holds, read from a separate page. */

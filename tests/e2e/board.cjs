@@ -55,6 +55,8 @@ const pgn = (round, id, sans, result, opts = {}) => {
     const g2 = pgn(2, 'game0002', LINE.slice(0, 10), '1-0', { gukeshWhite: true });
     const g3 = () => (world.fen ? pgn(3, 'game0003', [], '*', { fen: world.fen }) : pgn(3, 'game0003', LINE.slice(0, world.plies), '*'));
     const ctx = await browser.newContext(opts.device ? { ...devices[opts.device] } : { viewport: opts.viewport ?? { width: 1440, height: 900 } });
+    // the match is over: its result dialog has been seen and closed
+    await ctx.addInitScript(() => { try { sessionStorage.setItem('satranc.wcc2026.final.dismissed', '1'); } catch { /* frames without storage */ } });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(String(e).slice(0, 200)));
@@ -99,7 +101,7 @@ const pgn = (round, id, sans, result, opts = {}) => {
         });
       });
     }
-    await page.goto(APP + (opts.path ?? '/'), { waitUntil: 'domcontentloaded' });
+    await page.goto(APP + (opts.path ?? `/?tour=${TOUR}`), { waitUntil: 'domcontentloaded' });
     await page.waitForSelector(opts.wait ?? '.board-col cg-board piece', { timeout: 25000 });
     await page.waitForTimeout(1500);
     return { ctx, page, errors, world };
@@ -604,9 +606,9 @@ const pgn = (round, id, sans, result, opts = {}) => {
       const h1 = document.querySelector('.brand h1');
       const tops = new Set([...h1.querySelectorAll('span')].map(sp => Math.round(sp.getBoundingClientRect().top)));
       const top = document.querySelector('.top');
-      return { lines: tops.size, halves: [...h1.querySelectorAll('span')].map(sp => sp.textContent), barOverflow: top.scrollWidth - top.clientWidth, brandRight: Math.round(document.querySelector('.brand').getBoundingClientRect().right), stripLeft: Math.round(document.querySelector('.match-strip').getBoundingClientRect().left), stripRight: Math.round(document.querySelector('.match-strip').getBoundingClientRect().right), navLeft: Math.round(document.querySelector('.viewnav').getBoundingClientRect().left), tiles: document.querySelectorAll('.game-squares .sq').length };
+      return { lines: tops.size, halves: [...h1.querySelectorAll('span')].map(sp => sp.textContent), barOverflow: top.scrollWidth - top.clientWidth, brandRight: Math.round(document.querySelector('.brand').getBoundingClientRect().right), stripLeft: Math.round(document.querySelector('.match-strip').getBoundingClientRect().left), stripRight: Math.round(document.querySelector('.match-strip').getBoundingClientRect().right), navLeft: Math.round(document.querySelector('.top-right').getBoundingClientRect().left), tiles: document.querySelectorAll('.game-squares .sq').length };
     });
-    check('and the scoreboard still has its fourteen tiles there, clear of the view switch', narrow.tiles === 14 && narrow.stripRight < narrow.navLeft, JSON.stringify(narrow));
+    check('and the scoreboard still has its fourteen tiles there, clear of the status on the right', narrow.tiles === 14 && narrow.stripRight < narrow.navLeft, JSON.stringify(narrow));
     check('on a shorter bar it takes exactly two lines and runs into nothing', narrow.lines === 2 && narrow.halves.join('|') === 'Dünya Satranç|Şampiyonası 2026' && narrow.barOverflow <= 0 && narrow.brandRight <= narrow.stripLeft, JSON.stringify(narrow));
     check('no page errors in the top bar', errors.length === 0, errors.join(' | '));
     await ctx.close();
