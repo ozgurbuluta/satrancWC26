@@ -8,6 +8,7 @@ const tr = {
   live: 'CANLI',
   finished: 'Bitti',
   startsIn: 'Başlamasına',
+  dayLetter: 'g',
   startingSoon: 'Başlamak üzere',
   notStarted: 'Oyun henüz başlamadı',
   draw: 'Berabere',
@@ -101,6 +102,7 @@ const tr = {
   // --- analysis extras ---
   whoWins: 'Kim kazanır?',
   wdlNote: 'Benzer değerlendirmeli üst düzey oyunların sonuçlarına göre',
+  wdlNoteEvent: 'Klasik oyunlarda benzer değerlendirmelerin sonuçlarına göre',
   thisMove: 'Son hamle',
   qBest: 'En iyi hamle',
   qGood: 'İyi hamle',
@@ -335,6 +337,7 @@ const en: typeof tr = {
   live: 'LIVE',
   finished: 'Finished',
   startsIn: 'Starts in',
+  dayLetter: 'd',
   startingSoon: 'About to start',
   notStarted: "The game hasn't started yet",
   draw: 'Draw',
@@ -428,6 +431,7 @@ const en: typeof tr = {
   // --- analysis extras ---
   whoWins: 'Who wins from here?',
   wdlNote: 'From how top-level games with a similar evaluation ended',
+  wdlNoteEvent: 'From how classical games with a similar evaluation ended',
   thisMove: 'Last move',
   qBest: 'Best move',
   qGood: 'Good move',

@@ -50,7 +50,7 @@ function UntilFirst() {
   if (!first) return null;
   return (
     <span className="pill soon">
-      <span className="lbl">{t.startsIn}</span> <b>{formatCountdown(first - Date.now())}</b>
+      <span className="lbl">{t.startsIn}</span> <b>{formatCountdown(first - Date.now(), t.dayLetter)}</b>
     </span>
   );
 }
@@ -87,7 +87,7 @@ export function Header({ squares = false }: { squares?: boolean }) {
   else if (round?.startsAt && round.startsAt > now)
     status = (
       <span className="pill soon">
-        <span className="lbl">{t.startsIn}</span> <b>{formatCountdown(round.startsAt - now)}</b>
+        <span className="lbl">{t.startsIn}</span> <b>{formatCountdown(round.startsAt - now, t.dayLetter)}</b>
       </span>
     );
   else if (round) status = <span className="pill soon">{t.startingSoon}</span>;
