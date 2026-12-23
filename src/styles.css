@@ -4515,3 +4515,7 @@ body {
     transition: none;
   }
 }
+
+.foot-other {
+  margin-left: 12px;
+}

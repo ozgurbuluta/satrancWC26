@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { IS_MATCH, REPO_URL } from './config';
+import { IS_MATCH, MATCH_TOUR_ID, REPO_URL } from './config';
 import { MovesPanel } from './components/AnalysisPanel';
 import { AlertToast } from './components/AlertToast';
 import { Board } from './components/Board';
@@ -225,9 +225,10 @@ export default function App() {
   useEffect(() => {
     if (!game) return;
     const names = `${shortName(game.white)} – ${shortName(game.black)}`;
-    if (paused) document.title = `⏸ ${names} · ${t.title}`;
+    const title = IS_MATCH ? t.title : t.eventTitle;
+    if (paused) document.title = `⏸ ${names} · ${title}`;
     else if (revealed > 0 && !resultVisible) document.title = `${Math.ceil(revealed / 2)}. ${names} · ${t.live}`;
-    else document.title = `${names} · ${t.title}`;
+    else document.title = `${names} · ${title}`;
   }, [game, revealed, resultVisible, paused, t]);
 
   const startDrag = (e: React.PointerEvent) => {
@@ -579,6 +580,10 @@ export default function App() {
         {t.footer}{' '}
         <a href={REPO_URL} target="_blank" rel="noreferrer" onClick={() => trackOutbound(REPO_URL)}>
           {t.source}
+        </a>{' '}
+        {/* the other of the two: the match of November and December, or the event the page opens on */}
+        <a className="foot-other" href={IS_MATCH ? import.meta.env.BASE_URL : `?tour=${MATCH_TOUR_ID}`}>
+          {IS_MATCH ? t.toEvent : t.oldMatch}
         </a>
       </footer>
     </div>

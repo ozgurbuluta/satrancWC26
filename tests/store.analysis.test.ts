@@ -12,7 +12,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(T0);
   localStorage.clear();
-  window.history.replaceState(null, '', '/');
+  window.history.replaceState(null, '', '/?tour=qfkdt8mn');
   resetWorld();
   world.rounds = [round(R1, 1, T0 - HOUR, { ongoing: true })];
   world.defaultRoundId = R1;

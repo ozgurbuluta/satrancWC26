@@ -3,16 +3,20 @@ import { readShareParams } from './lib/share';
 
 const params = new URLSearchParams(window.location.search);
 
-/** Lichess broadcast tournament id. `?tour=` overrides it, which is handy for testing on any live broadcast. */
-const DEFAULT_TOUR_ID = 'qfkdt8mn';
-export const TOUR_ID = params.get('tour') || DEFAULT_TOUR_ID;
-/** False when the page is pointed at another broadcast for testing. */
-export const IS_MATCH = TOUR_ID === DEFAULT_TOUR_ID;
+/** Deep link: `?parti=3` opens game 3 of the match, `&hamle=24` shows the position after 24 half-moves. */
+const linked = readShareParams(window.location.search);
+
+/** The World Rapid & Blitz Championships, Istanbul, 26 to 30 December 2026. One of its tournaments names the whole event. */
+export const EVENT_TOUR_ID = 'wUgQa6Qd';
+/** The World Championship match of November and December 2026, which this site was made for. */
+export const MATCH_TOUR_ID = 'qfkdt8mn';
+/** Lichess broadcast tournament id. `?tour=` picks another broadcast. A shared link to a game of the match still opens the match. */
+export const TOUR_ID = params.get('tour') || (linked.gameNo ? MATCH_TOUR_ID : EVENT_TOUR_ID);
+/** The page is a match of two players, game after game. Anything else is an event on many boards. */
+export const IS_MATCH = TOUR_ID === MATCH_TOUR_ID;
 /** Optional `?round=` forces a specific round id. */
 export const FORCED_ROUND_ID = params.get('round');
 
-/** Deep link: `?parti=3` opens game 3, `&hamle=24` shows the position after 24 half-moves. */
-const linked = readShareParams(window.location.search);
 export const LINKED_GAME_NO = linked.gameNo;
 export const LINKED_PLY = linked.ply;
 
