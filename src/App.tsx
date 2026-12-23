@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { IS_MATCH, REPO_URL } from './config';
 import { MovesPanel } from './components/AnalysisPanel';
+import { AlertToast } from './components/AlertToast';
 import { Board } from './components/Board';
 import { CatchUpBar } from './components/CatchUpBar';
 import { EngineCard, EvalStrip, WinChance } from './components/EnginePanel';
@@ -23,6 +24,7 @@ import { automaticVideoHeight, panelLeast } from './lib/layout';
 import { seedGameScores } from './lib/quality';
 import { shortcutFor } from './lib/shortcuts';
 import { unlockAudio } from './lib/sound';
+import { startWatching } from './watch';
 import { analysisPosition, AUTO_SWITCH_SEC, canSharePosition, selectGameData, selectGuessFen, selectRoundNo, selectShownPly, useStore } from './store';
 
 // Loaded on first use, so the first paint only carries the board and the analysis tab.
@@ -103,7 +105,9 @@ export default function App() {
 
   useEffect(() => {
     init();
-    if (!IS_MATCH) startEvent();
+    if (IS_MATCH) return;
+    startEvent();
+    startWatching();
   }, [init]);
   // After a click in the video, a press on the board or anywhere else on the page brings the arrow keys back.
   useKeyboardBackFromFrames();
@@ -569,6 +573,7 @@ export default function App() {
         {!isMobile && <div className="divider" onPointerDown={startDrag} role="separator" aria-orientation="vertical" />}
         {sideColumn}
       </main>
+      {!IS_MATCH && <AlertToast />}
       {!IS_MATCH && isMobile && <ViewNav bottom />}
       <footer className="foot">
         {t.footer}{' '}

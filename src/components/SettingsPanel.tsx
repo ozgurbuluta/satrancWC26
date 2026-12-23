@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IS_MATCH } from '../config';
 import { useT } from '../hooks';
 import { analyticsConfigured, isOptedOut, setOptedOut } from '../lib/analytics';
 import { storagePersistent } from '../lib/storage';
@@ -83,6 +84,11 @@ export function SettingsPanel() {
       <Toggle label={t.engineSetting} value={settings.engine} onChange={v => setSetting('engine', v)} on={t.on} off={t.off} />
       <Toggle label={t.arrowSetting} value={settings.arrow} onChange={v => setSetting('arrow', v)} on={t.on} off={t.off} />
       <Toggle label={t.sound} value={settings.sound} onChange={v => setSetting('sound', v)} on={t.on} off={t.off} />
+      {!IS_MATCH && (
+        <Toggle label={t.alerts} value={settings.alerts} onChange={v => setSetting('alerts', v)} on={t.on} off={t.off}>
+          <p className="muted small">{t.alertsHelp}</p>
+        </Toggle>
+      )}
       <Toggle label={t.spoilerShield} value={settings.spoilerShield} onChange={v => setSetting('spoilerShield', v)} on={t.on} off={t.off}>
         <p className="muted small">{t.spoilerShieldHelp}</p>
       </Toggle>

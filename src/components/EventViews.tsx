@@ -365,6 +365,8 @@ export function FavouritesView() {
   const t = useT();
   const boards = useEvent(s => s.boards);
   const players = useFavourites(s => s.players);
+  const alerts = useStore(s => s.settings.alerts);
+  const setSetting = useStore(s => s.setSetting);
   const current = useCurrent();
   const followed = useFollowed(players, current, boards);
   return (
@@ -373,6 +375,13 @@ export function FavouritesView() {
         <h2 className="list-title">
           {t.yourFavourites} <span className="count">{t.favouritesOf.replace('{n}', String(players.length)).replace('{max}', String(MAX_FAVOURITES))}</span>
         </h2>
+        {players.length > 0 && (
+          <div className="list-bar">
+            <button type="button" className={`chip ${alerts ? 'active' : ''}`} aria-pressed={alerts} title={t.alertsHelp} onClick={() => setSetting('alerts', !alerts)}>
+              {alerts ? t.alertsOn : t.alertsOff}
+            </button>
+          </div>
+        )}
         {players.length ? <BeforeEventNote /> : <p className="muted">{t.noFavourites.replace('{max}', String(MAX_FAVOURITES))}</p>}
       </div>
       <PlayerGames followed={followed} boards={boards} />
