@@ -72,6 +72,7 @@ const newWorld = () => ({
   const browser = await chromium.launch();
   const open = async (opts = {}) => {
     const world = newWorld();
+    if (opts.before) for (const x of Object.values(world.rounds)) x.boards = [];
     const ctx = await browser.newContext({ viewport: opts.viewport ?? { width: 1440, height: 900 }, isMobile: !!opts.phone, hasTouch: !!opts.phone, deviceScaleFactor: 1 });
     if (opts.stars) await ctx.addInitScript(list => { try { if (!localStorage.getItem('satranc:favourites')) localStorage.setItem('satranc:favourites', JSON.stringify(list)); } catch { /* the frame of the video */ } }, opts.stars.map(p => ({ id: String(p.fideId), name: p.name, women: false })));
     const page = await ctx.newPage();
@@ -87,7 +88,7 @@ const newWorld = () => ({
     video.time = async () => Number(await page.frameLocator('.player-frame iframe').locator('#n').innerText());
     await ctx.route('**/api/streams**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"channels":{}}' }));
     await ctx.route('https://explorer.lichess.ovh/**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
-    const began = Date.now() - 5 * 60_000;
+    const began = Date.now() + (opts.before ? 3 * 24 * 60 : -5) * 60_000;
     await ctx.route('https://lichess.org/**', r => {
       const u = new URL(r.request().url());
       const headers = { 'access-control-allow-origin': '*' };
@@ -100,7 +101,7 @@ const newWorld = () => ({
       if (round && u.pathname.endsWith('.pgn')) return text(round.boards.map(b => pgn(round.id, b)).join(''));
       if (round)
         return json({
-          round: { id: round.id, name: 'Round 1', ongoing: true },
+          round: { id: round.id, name: 'Round 1', ongoing: !opts.before },
           games: round.boards.map(b => ({ id: b.id, ...position(b), status: b.result === '1/2-1/2' ? '½-½' : b.result, thinkTime: 5, players: [b.white, b.black].map(p => ({ ...p, clock: 80000 })) })),
         });
       const tour = world.rounds[u.pathname.split('/').pop()];
@@ -109,13 +110,13 @@ const newWorld = () => ({
         tour: { id: TOUR, name: tour.name, slug: 't', url: '', info: {} },
         group: { id: 'g', name: 'FIDE World Rapid & Blitz Championships 2026', tours: Object.entries(world.rounds).map(([id, x]) => ({ id, name: x.name })) },
         rounds: [
-          { id: tour.id, name: 'Round 1', slug: 'round-1', url: '', startsAt: began, ongoing: true },
+          { id: tour.id, name: 'Round 1', slug: 'round-1', url: '', startsAt: began, ongoing: !opts.before },
           { id: tour.id.replace('1', '2'), name: 'Round 2', slug: 'round-2', url: '', startsAt: began + 3600e3 },
         ],
       });
     });
     await page.goto(`${APP}/${opts.query ?? ''}`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.board-col cg-board piece', { timeout: 25000 });
+    await page.waitForSelector(opts.before ? '.before-event' : '.board-col cg-board piece', { timeout: 25000 });
     await page.waitForTimeout(1200);
     return { ctx, page, world, errors, video };
   };
@@ -189,6 +190,23 @@ const newWorld = () => ({
     await ctx.close();
   };
 
+  const before = async () => {
+    const { ctx, page, errors, video } = await open({ before: true });
+    const said = await page.locator('.stream').innerText();
+    check('days before the event the player says when the stream opens', /Turlar başlayınca/.test(said) && video.loads === 0, said.replace(/\s+/g, ' '));
+    await page.locator('.before-event .btn', { hasText: 'Favorilerini seç' }).click();
+    await page.waitForSelector('.finder .star');
+    const offered = await page.locator('.finder .star').count();
+    check('and favourites can already be chosen', offered >= 20, `${offered} players in sight`);
+    await page.locator('.stream-wait .btn').click();
+    await page.waitForSelector('.player-frame iframe');
+    await nav(page, 1);
+    await page.waitForTimeout(400);
+    check('the stream can be opened all the same, and stays', video.loads === 1 && (await page.locator('.player-frame iframe').count()) === 1);
+    check('no page errors before the event', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  };
+
   const widths = async () => {
     for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1024, 768], [1280, 720], [1920, 1080]]) {
       const phone = width < 700;
@@ -212,7 +230,7 @@ const newWorld = () => ({
   };
 
   // They do not touch each other: each has a browser context and an event of its own.
-  await Promise.all([desktop(), notes(), widths()]);
+  await Promise.all([before(), desktop(), notes(), widths()]);
   await browser.close();
   console.log(`\n${results.filter(Boolean).length}/${results.length} checks passed`);
   process.exit(results.every(Boolean) ? 0 : 1);

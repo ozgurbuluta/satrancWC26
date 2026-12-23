@@ -1159,3 +1159,28 @@
     width: 40px;
   }
 }
+
+/* ---------- the player while no stream is on ---------- */
+
+.player-frame.stream-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  background: #101c27;
+  color: #f2f6f9;
+  text-align: center;
+}
+
+.stream-wait p {
+  margin: 0;
+  max-width: 30ch;
+  line-height: 1.45;
+}
+
+.stream-wait .btn {
+  min-height: 44px;
+  padding: 0 18px;
+}
