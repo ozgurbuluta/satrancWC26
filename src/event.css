@@ -10,6 +10,80 @@
 
 /* ---------- top bar ---------- */
 
+/* The one dark surface of the page: the name, the views and what is live, apart from everything that changes below. */
+.event .top {
+  --ink: #101c27;
+  --ink-2: #1f2f3d;
+  --on-ink: #f2f6f9;
+  --on-ink-quiet: #aebdca;
+  background: var(--ink);
+  border-bottom-color: var(--ink);
+  color: var(--on-ink);
+}
+
+.event .top button:focus-visible {
+  outline-color: var(--on-ink);
+}
+
+.event .brand h1 {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.event .brand p {
+  color: var(--on-ink-quiet);
+}
+
+.event .logo-tile {
+  fill: var(--on-ink);
+}
+
+.event .logo-piece {
+  fill: var(--ink);
+}
+
+.event .top .viewnav {
+  background: none;
+  border: 0;
+  padding: 0;
+  gap: 2px;
+}
+
+.event .top .viewnav button {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-ink-quiet);
+  transition: background 0.15s, color 0.15s;
+}
+
+.event .top .viewnav button:hover {
+  color: var(--on-ink);
+}
+
+.event .top .viewnav button.active {
+  background: var(--ink-2);
+  color: var(--on-ink);
+}
+
+.event .top .nav-count {
+  background: rgba(242, 246, 249, 0.16);
+}
+
+.event .top .lang,
+.event .top .pill:not(.live):not(.paused) {
+  background: var(--ink-2);
+  border-color: transparent;
+  color: var(--on-ink);
+}
+
+.event .top .pill .lbl {
+  color: var(--on-ink-quiet);
+}
+
 .event .top .viewnav {
   margin-left: 10px;
 }
@@ -550,11 +624,11 @@
 .card-eval {
   flex: none;
   position: relative;
-  width: 6px;
+  width: 7px;
   border-radius: 3px;
   overflow: hidden;
   background: var(--black-piece);
-  box-shadow: inset 0 0 0 1px var(--piece-edge);
+  border: 1px solid var(--piece-edge);
 }
 
 .card-eval i {
@@ -757,8 +831,15 @@
     z-index: 30;
   }
 
+  /* The followed games stay at hand, however far down a list one has gone. */
+  .event .quickbar {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 29;
+  }
+
   .event .board-col {
-    top: calc(var(--header-h) + 12px);
+    top: calc(var(--header-h) + var(--quick-h) + 12px);
     width: min(100%, max(320px, calc(100dvh - 274px - var(--quick-h))));
   }
 
@@ -769,7 +850,7 @@
   /* A long list scrolls past the broadcast, which stays. */
   .listing .side-col {
     position: sticky;
-    top: calc(var(--header-h) + 12px);
+    top: calc(var(--header-h) + var(--quick-h) + 12px);
     align-self: start;
   }
 
@@ -892,10 +973,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--text);
-  }
-
-  .board-card .dot {
-    display: none;
   }
 
   .listing .stream-top {

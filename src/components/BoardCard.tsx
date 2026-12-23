@@ -82,7 +82,6 @@ function SideRow({ board, side, big, held, starred }: { board: Board; side: 'whi
   const points = held ? undefined : pointsOf(board, side);
   return (
     <div className={`side-row ${big ? 'focus' : ''} ${points === 1 ? 'won' : ''}`}>
-      <i className={`dot ${side}`} aria-hidden="true" />
       <span className="flag" aria-hidden="true">
         {fedFlag(p.fed)}
       </span>
@@ -120,9 +119,18 @@ export const BoardCard = memo(function BoardCard({ board, focus, note, score: po
       <div className="card-meta">
         <span>{note ?? t.boardNo.replace('{n}', String(board.no))}</span>
         {points && <span className="card-score">{points}</span>}
-        {open ? <b className="on-board">{t.onBoardNow}</b> : held ? <span>{t.heldBack}</span> : state === 'live' ? <span className="live-dot">{t.liveShort}</span> : state === 'ahead' ? <span>{t.notBegun}</span> : null}
+        {open ? (
+          <b className="on-board">{t.onBoardNow}</b>
+        ) : held ? (
+          <span>{t.heldBack}</span>
+        ) : focus !== undefined ? null : state === 'live' ? (
+          <span className="live-dot">{t.liveShort}</span>
+        ) : state === 'ahead' ? (
+          <span>{t.notBegun}</span>
+        ) : null}
+        {/* a card about one player has their star only, up here; otherwise either of the two may be the one to follow */}
+        {focus !== undefined && <Star player={asPlayer(board[near])} where="card" />}
       </div>
-      {/* a card about one player has their star only; otherwise either of the two may be the one to follow */}
       <SideRow board={board} side={far} big={false} held={held} starred={focus === undefined} />
       <div className="card-board">
         <MiniBoard fen={held ? '8/8/8/8/8/8/8/8 w - - 0 1' : board.fen} lastMove={held ? undefined : board.lastMove} flipped={near === 'black'} />
@@ -132,7 +140,7 @@ export const BoardCard = memo(function BoardCard({ board, focus, note, score: po
           </span>
         )}
       </div>
-      <SideRow board={board} side={near} big={focus !== undefined} held={held} starred />
+      <SideRow board={board} side={near} big={focus !== undefined} held={held} starred={focus === undefined} />
     </article>
   );
 });
