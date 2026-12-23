@@ -1,4 +1,4 @@
-// Chooses the right YouTube video of a channel for a given game of the match.
+// Chooses the right YouTube video of a channel: for a game of the match, or for a day of an event.
 
 export interface StreamEntry {
   id: string;
@@ -60,4 +60,50 @@ export const pickVideo = (
   if (!round?.finished || round.startsAt === undefined) return undefined;
   const cutoff = round.startsAt + 8 * 3600 * 1000;
   return newest(candidates.filter(e => gameNumber(e.title) === undefined && Date.parse(e.published) <= cutoff))?.id;
+};
+
+// ---------- an event of many boards ----------
+
+// Turkish capitals and dots vary from title to title ("HIZLI", "Hızlı", "Yildirim").
+const ABOUT_EVENT = /rapid|blitz|h[ıIiİ]zl[ıIiİ]|y[ıIiİ]ld[ıIiİ]r[ıIiİ]m/i;
+const OTHER_EVENT = /speed chess|titled tuesday|salı turnuvası|bullet|freestyle|puzzle/i;
+
+/** The newest recording of an event that began at `since`, or undefined when the channel has none. */
+export const pickRecording = (entries: StreamEntry[] | undefined, since: number | undefined, exclude?: RegExp): string | undefined => {
+  if (!entries?.length || since === undefined) return undefined;
+  const fits = (e: StreamEntry) =>
+    Date.parse(e.published) >= since && ABOUT_EVENT.test(e.title) && !OTHER_EVENT.test(e.title) && !NOT_A_GAME.test(e.title) && !exclude?.test(e.title);
+  return newest(entries.filter(fits))?.id;
+};
+
+const HOUR = 3600 * 1000;
+
+/** Whether the channels are on the air: a round is being played, or the next one is close. Breaks between rounds count. */
+export const isPlayingTime = (rounds: { startsAt?: number; ongoing?: boolean; finished?: boolean }[], now: number): boolean =>
+  rounds.some(r => r.ongoing || (!r.finished && r.startsAt !== undefined && r.startsAt - now <= 2 * HOUR && now - r.startsAt <= 6 * HOUR));
+
+export interface EventVideo {
+  channelId: string;
+  /** Undefined: whatever the channel is streaming live. */
+  video?: string;
+  /** The channel's live stream has been on during play: it stays, whatever is recorded later. */
+  live: boolean;
+}
+
+/**
+ * What the player shows next. A video someone may be watching is never swapped for another: during play it is the
+ * channel's live stream, and stays that after the last round. Between the days it is the last recording, until
+ * the rounds begin again.
+ */
+export const nextEventVideo = (
+  shown: EventVideo | undefined,
+  now: { channelId: string; playing: boolean; recording?: string; paused?: boolean },
+): EventVideo => {
+  const same = shown?.channelId === now.channelId ? shown : undefined;
+  if (same?.live) return same;
+  // Someone catching up on yesterday's game keeps yesterday's video.
+  if (same?.video && (!now.playing || now.paused)) return same;
+  if (now.playing) return { channelId: now.channelId, live: true };
+  if (same && !now.recording) return same;
+  return { channelId: now.channelId, video: now.recording, live: false };
 };

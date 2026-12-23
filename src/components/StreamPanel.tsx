@@ -1,10 +1,23 @@
-import { useMemo } from 'react';
-import { IS_MATCH, STREAM_PRESETS } from '../config';
+import { useMemo, useRef } from 'react';
+import { EVENT_STARTS_AT, IS_MATCH, STREAM_PRESETS, type StreamPreset } from '../config';
+import { useEvent } from '../eventStore';
 import { useT } from '../hooks';
 import { youtubeChannel, youtubeVideo, type Embed } from '../lib/streamLinks';
-import { pickVideo } from '../lib/streams';
+import { isPlayingTime, nextEventVideo, pickRecording, pickVideo, type EventVideo } from '../lib/streams';
 import { selectRoundNo, useStore } from '../store';
 import { CatchUpBar } from './CatchUpBar';
+
+/** The recording to show between the days of an event; undefined for the channel's live stream. */
+const useEventVideo = (preset: StreamPreset): string | undefined => {
+  const recording = useStore(s => (IS_MATCH ? undefined : pickRecording(s.streamFeeds[preset.channelId], EVENT_STARTS_AT, preset.exclude)));
+  const playing = useEvent(s => Object.values(s.tours).some(t => isPlayingTime(t.rounds, Date.now())));
+  // Until the rounds are known it cannot be told whether the channel is on the air.
+  const ready = useEvent(s => s.ready);
+  const paused = useStore(s => s.paused);
+  const shown = useRef<EventVideo>(undefined);
+  shown.current = nextEventVideo(shown.current, { channelId: preset.channelId, playing, recording: ready ? recording : undefined, paused });
+  return shown.current.video;
+};
 
 /** `live` is false in the views without the board: the video stays, the controls that act on the board go. */
 export function StreamPanel({ live = true }: { live?: boolean }) {
@@ -21,14 +34,15 @@ export function StreamPanel({ live = true }: { live?: boolean }) {
 
   // A channel that is no longer listed (or a link of the viewer's own from an earlier version) falls back to the first one.
   const preset = STREAM_PRESETS.find(x => x.id === streamId) ?? STREAM_PRESETS[0];
+  const eventVideo = useEventVideo(preset);
   const embed = useMemo<Embed>(() => {
     const p = preset;
     // The exact video for this game when it is known or can be found, else whatever the channel is streaming live.
-    const video = IS_MATCH ? (p.videos?.[roundNo] ?? pickVideo(feeds[p.channelId], roundNo, round, p.exclude)) : undefined;
+    const video = IS_MATCH ? (p.videos?.[roundNo] ?? pickVideo(feeds[p.channelId], roundNo, round, p.exclude)) : eventVideo;
     return video
       ? { src: youtubeVideo(video), url: `https://www.youtube.com/watch?v=${video}` }
       : { src: youtubeChannel(p.channelId), url: p.url };
-  }, [preset, roundNo, round, feeds]);
+  }, [preset, roundNo, round, feeds, eventVideo]);
 
   const covered = paused && !uncovered;
 

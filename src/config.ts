@@ -1,4 +1,4 @@
-// Match configuration. Everything here is public data from the Lichess broadcast.
+// What the site shows. Everything here is public data from the Lichess broadcast.
 import { readShareParams } from './lib/share';
 
 const params = new URLSearchParams(window.location.search);
@@ -8,6 +8,8 @@ const linked = readShareParams(window.location.search);
 
 /** The World Rapid & Blitz Championships, Istanbul, 26 to 30 December 2026. One of its tournaments names the whole event. */
 export const EVENT_TOUR_ID = 'wUgQa6Qd';
+/** The day it begins. Streams from before then belong to something else. */
+export const EVENT_STARTS_AT = Date.UTC(2026, 11, 26);
 /** The World Championship match of November and December 2026, which this site was made for. */
 export const MATCH_TOUR_ID = 'qfkdt8mn';
 /** Lichess broadcast tournament id. `?tour=` picks another broadcast. A shared link to a game of the match still opens the match. */

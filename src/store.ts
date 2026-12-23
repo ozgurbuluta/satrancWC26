@@ -612,7 +612,6 @@ export const useStore = create<State>((set, get) => {
   };
 
   const loadStreamFeeds = async () => {
-    if (!IS_MATCH) return;
     try {
       set({ streamFeeds: await fetchStreamFeeds(STREAM_PRESETS.map(p => p.channelId)) });
     } catch {
