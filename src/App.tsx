@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { IS_MATCH, MATCH_TOUR_ID, REPO_URL } from './config';
+import { EVENT_TOUR_ID, IS_MATCH, MATCH_TOUR_ID, REPO_URL, TOUR_ID } from './config';
 import { MovesPanel } from './components/AnalysisPanel';
 import { AlertToast } from './components/AlertToast';
 import { Board } from './components/Board';
@@ -17,6 +17,7 @@ import { SettingsPanel } from './components/SettingsPanel';
 import { ShareButton } from './components/ShareButton';
 import { StreamPanel } from './components/StreamPanel';
 import { TimePanel } from './components/TimePanel';
+import { useFavourites } from './favourites';
 import { GAME_SQUARES, useEval, useIsMobile, useKeyboardBackFromFrames, useMedia, useNow, useScrollPerView, useT, WIDE_LAYOUT } from './hooks';
 import { setContext, track, trackOutbound } from './lib/analytics';
 import { displayName, firstMoveSquares, materialFromFen, pvToSan, shortName } from './lib/format';
@@ -145,15 +146,21 @@ export default function App() {
   }, [settings.lang]);
 
   // Context that rides on every analytics event.
+  const tourId = useStore(s => s.tour?.id);
+  const sectionId = useEvent(s => s.sections.find(x => x.parts.some(p => p.tourId === tourId))?.id);
+  const starred = useFavourites(s => s.players.length);
   useEffect(() => {
     setContext({
+      event: IS_MATCH ? 'match_2026' : TOUR_ID === EVENT_TOUR_ID ? 'rapid_blitz_2026' : 'other',
+      section: sectionId,
+      favourites: IS_MATCH ? undefined : starred,
       page_lang: settings.lang,
       layout: isMobile ? 'phone' : 'desktop',
       view,
       game_no: roundNo || undefined,
       game_state: paused ? 'paused' : resultVisible ? 'finished' : revealed > 0 ? 'live' : 'upcoming',
     });
-  }, [settings.lang, isMobile, view, roundNo, paused, resultVisible, revealed]);
+  }, [settings.lang, isMobile, view, roundNo, paused, resultVisible, revealed, sectionId, starred]);
 
   // Evaluations that arrive with the feed feed the charts and move quality.
   useEffect(() => {

@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_FAVOURITES, useFavourites } from '../favourites';
 import { currentRounds, boardsOf, isTurkish, seatOf, shownRound, turkishPlayers, useEvent, type CurrentRound, type Seat } from '../eventStore';
 import { useActiveInView, useIsMobile, useNow, useT } from '../hooks';
 import type { Strings } from '../i18n';
+import { track } from '../lib/analytics';
 import { pointsOf, scoreBefore, sideOf, stateOf, type Board, type EventRound, type Section } from '../lib/event';
 import { displayName, fedFlag, formatEval, formatPoints, shortName } from '../lib/format';
 import { fold, ratingOf, ROSTER, searchPlayers, type Player } from '../lib/players';
-import { isHeldBack, useStore } from '../store';
+import { isHeldBack, useStore, type OpenedBy } from '../store';
 import { BoardCard, BoardLine, MiniBoard, Star, useBoardScore, SideClock } from './BoardCard';
 
 const nameOf = (p: Player) => ({ name: p.name, fideId: p.id });
@@ -19,8 +20,8 @@ export const sectionName = (s: Section, t: Strings): string => (s.phase === 'oth
 export const roundName = (section: Section, r: EventRound, t: Strings): string => (section.phase === 'final' || !/^round\s*\d+$/i.test(r.name) ? r.name : t.roundNo.replace('{n}', String(r.n)));
 
 /** Opens a board and shows it: the way from every list back to the big board. */
-const goTo = (board: Board, focus?: string) => {
-  useEvent.getState().open(board, 'manual', focus);
+const goTo = (board: Board, focus?: string, how: OpenedBy = 'manual') => {
+  useEvent.getState().open(board, how, focus);
   useStore.getState().setView('live');
 };
 
@@ -40,8 +41,21 @@ const hasPlayer = (b: Board, query: string): boolean => {
   return found.length > 0;
 };
 
-function SearchField({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) {
+/** `found` is how much is left in the list below. */
+function SearchField({ value, onChange, where, found }: { value: string; onChange: (v: string) => void; where: 'games' | 'favourites'; found: number }) {
   const t = useT();
+  const id = `${where}-search`;
+  // Counted once the typing has come to rest: that someone searched and how much was found, never what was typed.
+  const latest = useRef(found);
+  useEffect(() => {
+    latest.current = found;
+  });
+  const typed = value.trim();
+  useEffect(() => {
+    if (typed.length < 2) return;
+    const timer = window.setTimeout(() => track('player_search', { where, found: latest.current }), 1500);
+    return () => window.clearTimeout(timer);
+  }, [typed, where]);
   return (
     <div className="search">
       <label className="visually-hidden" htmlFor={id}>
@@ -80,7 +94,11 @@ export function GamesView() {
   const all = boardsOf(round, boards);
   const list = all.filter(b => (!onlyLive || stateOf(b) === 'live') && (!query.trim() || hasPlayer(b, query)));
   const phases = [...new Set(sections.map(s => s.phase))];
-  const pick = (next: Section | undefined) => next && next.id !== section.id && pickSection(next.id);
+  const pick = (next: Section | undefined) => {
+    if (!next || next.id === section.id) return;
+    pickSection(next.id);
+    track('round_select', { section: next.id });
+  };
 
   return (
     <section className="list-view" aria-label={t.navGames}>
@@ -122,7 +140,7 @@ export function GamesView() {
               </div>
             </>
           )}
-          <SearchField id="game-search" value={query} onChange={setQuery} />
+          <SearchField where="games" found={list.length} value={query} onChange={setQuery} />
           <button type="button" className={`chip ${onlyLive ? 'active' : ''}`} aria-pressed={onlyLive} onClick={() => setOnlyLive(v => !v)}>
             {t.onlyLive}
           </button>
@@ -144,7 +162,10 @@ export function GamesView() {
               aria-pressed={r.n === round.n}
               aria-label={`${roundName(section, r, t)}${r.ongoing ? `, ${t.roundLive}` : ''}`}
               title={r.startsAt ? whenText(lang, r.startsAt) : undefined}
-              onClick={() => pickRound(r.n)}
+              onClick={() => {
+                pickRound(r.n);
+                track('round_select', { section: section.id, game_no: r.n });
+              }}
             >
               {/^round\s*\d+$/i.test(r.name) ? r.n : r.name}
             </button>
@@ -336,7 +357,7 @@ function Finder({ current }: { current: CurrentRound[] }) {
     <div className="list-group finder">
       <h3>{t.findPlayers}</h3>
       <div className="list-bar">
-        <SearchField id="player-search" value={query} onChange={setQuery} />
+        <SearchField where="favourites" found={found.length} value={query} onChange={setQuery} />
         <div className="seg" role="group" aria-label={t.findPlayers}>
           {FILTERS.map(([id, label]) => (
             <button key={id} className={filter === id ? 'active' : ''} aria-pressed={filter === id} onClick={() => setFilter(id)}>
@@ -457,7 +478,7 @@ function QuickChip({ board, focus }: { board: Board; focus: string | undefined }
       className={`quick ${open ? 'active' : ''} ${held ? '' : state}`}
       aria-current={open ? 'true' : undefined}
       aria-label={t.openBoardOf.replace('{names}', `${displayName(board[side])} – ${displayName(board[other])}`)}
-      onClick={() => goTo(board, focus)}
+      onClick={() => goTo(board, focus, 'quick')}
     >
       <i className={`dot ${side}`} aria-hidden="true" />
       <span className="quick-names">

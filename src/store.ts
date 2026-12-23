@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { CHAMPION_FIDE_ID, EVENT_TOUR_ID, FORCED_ROUND_ID, GAMES_IN_MATCH, IS_MATCH, LINKED_BOARD, LINKED_GAME_NO, LINKED_PLY, STREAM_PRESETS, TOUR_ID } from './config';
 import type { Lang } from './i18n';
-import { track } from './lib/analytics';
+import { track, trackView } from './lib/analytics';
 import { engineLineCount } from './lib/engine-settings';
 import { pliesOf, type Board } from './lib/event';
 import { resultPoints, type Notation } from './lib/format';
@@ -21,6 +21,9 @@ import { moveByUci, type PlayedMove } from './lib/position';
 import { playMove } from './lib/sound';
 import { readJson, writeJson } from './lib/storage';
 import { fetchStreamFeeds, type StreamFeeds } from './lib/streams';
+
+/** What opened a game: the page itself, a hand, the next round, the row of followed games, or a note about a favourite. */
+export type OpenedBy = 'initial' | 'manual' | 'auto' | 'quick' | 'alert';
 
 export interface Settings {
   lang: Lang;
@@ -225,7 +228,7 @@ interface State {
   setStreamUncovered: (v: boolean) => void;
   setView: (v: View) => void;
   /** Opens one board of an event: its own game first, then the feed of its round. `follow`: move on to the player's next game afterwards. */
-  openBoard: (board: Board, tour: TournamentInfo, how: 'initial' | 'manual' | 'auto', follow: boolean) => void;
+  openBoard: (board: Board, tour: TournamentInfo, how: OpenedBy, follow: boolean) => void;
   /** Takes in how the event's lists last saw the open game: the clock of the move being thought about, and moves that were missed. */
   noteBoard: (board: Board) => void;
   /** Announces the next board of the player being followed, or takes the announcement back. */
@@ -742,7 +745,7 @@ export const useStore = create<State>((set, get) => {
         showLinkedPly();
         get().noteBoard(board);
       }
-      track('game_select', { how, game_no: selectRoundNo(get()), board: board.no });
+      if (how !== 'initial') track('game_select', { how, game_no: selectRoundNo(get()), board: board.no });
       const roundOver = !!tour.rounds.find(r => r.id === board.roundId)?.finished;
       // A round that is being played hands over every move by itself, this game's included; a finished one is read once.
       if (!known || !stopFeed) void readOpenGame();
@@ -979,7 +982,7 @@ export const useStore = create<State>((set, get) => {
     setView: v => {
       if (get().view === v) return;
       set({ view: v, preview: null });
-      track('view_open', { view: v });
+      trackView(v);
     },
 
     setStreamUncovered: v => {
@@ -1001,7 +1004,7 @@ export const useStore = create<State>((set, get) => {
         track('guess_mode', { on: !!value });
       } else if (key === 'streamId') track('stream_select', { stream: String(value) });
       else if (key === 'streamHidden') track('stream_toggle', { hidden: !!value });
-      else if (key !== 'sideWidth' && key !== 'videoHeight' && key !== 'leftHidden' && key !== 'engineLines' && key !== 'gamesAsList') track('setting_change', { setting: key, value: String(value) });
+      else if (key !== 'sideWidth' && key !== 'videoHeight' && key !== 'leftHidden' && key !== 'engineLines') track('setting_change', { setting: key, value: String(value) });
     },
   };
 });

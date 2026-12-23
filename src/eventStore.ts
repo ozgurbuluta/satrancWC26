@@ -3,7 +3,7 @@
 // Lichess is asked one thing at a time. What is asked next is whatever is most overdue among the few rounds that
 // matter now: the one being looked at, and the current rounds in which a followed player may sit.
 import { create } from 'zustand';
-import { AUTO_SWITCH_SEC, isClockUnsure, useStore } from './store';
+import { AUTO_SWITCH_SEC, isClockUnsure, useStore, type OpenedBy } from './store';
 import { FORCED_ROUND_ID, LINKED_BOARD, TOUR_ID } from './config';
 import { useFavourites } from './favourites';
 import { boardsFrom, currentRound, currentSections, roundsOf, sectionsOf, sideOf, stateOf, type Board, type EventRound, type Section } from './lib/event';
@@ -29,7 +29,7 @@ export interface EventState {
   pickSection: (id: string) => void;
   pickRound: (n: number | undefined) => void;
   /** Puts a board on the main board. `anchor` is the player it was opened for. */
-  open: (board: Board, how: 'initial' | 'manual' | 'auto', anchor?: string) => void;
+  open: (board: Board, how: OpenedBy, anchor?: string) => void;
 }
 
 const SECOND = 1000;

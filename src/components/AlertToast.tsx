@@ -44,7 +44,7 @@ export function AlertToast() {
 
   const open = () => {
     if (!alert) return;
-    useEvent.getState().open(alert.board, 'manual', alert.player.id);
+    useEvent.getState().open(alert.board, 'alert', alert.player.id);
     useStore.getState().setView('live');
     close('open');
   };
