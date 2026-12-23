@@ -987,10 +987,11 @@
 
 .toast-region {
   position: fixed;
-  left: 18px;
+  /* over the lower end of the panel under the video: never over the board, its clocks or its buttons */
+  right: 18px;
   bottom: 18px;
   z-index: 45;
-  width: min(400px, calc(100vw - 36px));
+  width: clamp(300px, 28vw, 400px);
   pointer-events: none;
 }
 
@@ -1055,7 +1056,7 @@
 
 @media (max-width: 900px) {
   .toast-region {
-    left: 8px;
+    right: 8px;
     bottom: calc(65px + env(safe-area-inset-bottom));
     width: calc(100vw - 16px);
   }
