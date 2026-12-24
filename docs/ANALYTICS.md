@@ -24,8 +24,8 @@ Code:
 
 - **Only with a key.** Local dev and previews without the variable send
   nothing; the library is not even part of that build.
-- **Production host only** when `VITE_ANALYTICS_HOST` is set. To check
-  another host, open it with `?posthog=test`: that tab sends events marked
+- **Production host only** when `VITE_ANALYTICS_HOST` is set, plus the site's
+  own address, `OWN_HOST` in `src/config.ts`. To check another host, open it with `?posthog=test`: that tab sends events marked
   `traffic_type=test` until `?posthog=off`.
 - **Cookieless.** `cookieless_mode: 'always'`, `person_profiles: 'never'`:
   no analytics cookies and no PostHog persistence in the browser. PostHog

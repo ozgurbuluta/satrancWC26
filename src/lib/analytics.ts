@@ -23,15 +23,16 @@
 
    Loading:
    - no key: nothing is loaded or sent (the library is not in the build);
-   - VITE_ANALYTICS_HOST set: only that host counts, unless the tab was
-     opened with ?posthog=test (events then carry traffic_type=test);
+   - VITE_ANALYTICS_HOST set: only that host and the site's own address
+     (OWN_HOST in config.ts) count, unless the tab was opened with
+     ?posthog=test (events then carry traffic_type=test);
    - a visitor who turned statistics off sends nothing;
    - ?internal=1 marks this browser's events traffic_type=internal.
    Cookieless mode, no person profiles, and autocapture, replay, heatmaps,
    exceptions, web vitals, surveys and flags are all off.
    ============================================================ */
 
-import { STREAM_PRESETS } from '../config';
+import { OWN_HOST, STREAM_PRESETS } from '../config';
 import { readText, writeText } from './storage';
 
 export type EventProps = Record<string, string | number | boolean | null | undefined>;
@@ -239,6 +240,10 @@ const KEY = (import.meta.env.VITE_POSTHOG_KEY as string | undefined)?.trim();
 const API_HOST = (import.meta.env.VITE_POSTHOG_HOST as string | undefined)?.trim() || '/olay';
 const PROD_HOST = (import.meta.env.VITE_ANALYTICS_HOST as string | undefined)?.trim();
 
+/** Visits count on the production host and on the site's own address, and everywhere when no host is set. */
+export const isCountedHost = (host: string, prodHost: string | undefined = PROD_HOST): boolean =>
+  !prodHost || host === prodHost || host === OWN_HOST;
+
 // Namespaced, so nothing here collides with another site's keys if both are
 // ever served from one origin.
 const OFF_KEY = 'satranc:analytics-off';
@@ -398,8 +403,7 @@ export const initAnalytics = () => {
     test = params.get('posthog') === 'test';
   }
 
-  const onProdHost = !PROD_HOST || window.location.hostname === PROD_HOST;
-  countsHere = !!KEY && (onProdHost || test);
+  countsHere = !!KEY && (isCountedHost(window.location.hostname) || test);
 
   let framed = false;
   try {

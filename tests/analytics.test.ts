@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTEXT, EVENTS, gate, hostOf, originOf, sanitize, SYSTEM_KEYS } from '../src/lib/analytics';
+import { CONTEXT, EVENTS, gate, hostOf, isCountedHost, originOf, sanitize, SYSTEM_KEYS } from '../src/lib/analytics';
 
 const page = { origin: 'https://satranc.example', pathname: '/' };
 
@@ -12,6 +12,22 @@ const wire = (event: unknown) => JSON.stringify(event);
 const AT = String.fromCharCode(64);
 /** A web address with a user name and password in it. */
 const withLogin = (user: string, secret: string, rest: string) => `https://${user}:${secret}${AT}${rest}`;
+
+describe('where visits count', () => {
+  it('the production host and the own address, not previews or look-alikes', () => {
+    const prod = 'satranc-prod.example';
+    expect(isCountedHost(prod, prod)).toBe(true);
+    expect(isCountedHost('satranc.ozgurakanay.com', prod)).toBe(true);
+    for (const other of ['staging.ozgurakanay.com', 'ozgurakanay.com', 'satranc.ozgurakanay.com.evil.example', 'preview-abc.example', 'localhost']) {
+      expect(isCountedHost(other, prod), other).toBe(false);
+    }
+  });
+
+  it('everywhere when no production host is set', () => {
+    expect(isCountedHost('localhost', undefined)).toBe(true);
+    expect(isCountedHost('localhost', '')).toBe(true);
+  });
+});
 
 describe('privacy contract: what an event may carry', () => {
   it('drops events that are not in the contract', () => {

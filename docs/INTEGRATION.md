@@ -37,6 +37,18 @@ A frame on another origin is one:
 - chess deploys never redeploy the personal site, and each site keeps its own
   environment variables and its own analytics project.
 
+## The address
+
+The personal site frames the board from `satranc.ozgurakanay.com`, a domain of
+this Vercel project. Some networks cannot reach `*.vercel.app` at all, so the
+first address, `satrancwc26.vercel.app`, is kept only for links shared earlier.
+
+The new address is another origin than `ozgurakanay.com`, so everything above
+holds: no access to the page around it, and the panel's cookie, which names no
+domain, is not sent here. It is the same *site*, though. Browsers therefore
+keep what the board stores in the frame, and `SameSite` does not separate the
+two, so the panel's own check of the request's origin has to stay.
+
 ## The Vercel project
 
 | Setting | Value |
@@ -56,7 +68,7 @@ Environment variables, **Production scope only**:
 | Variable | Value |
 |---|---|
 | `VITE_POSTHOG_KEY` | public key of the chess site's own PostHog project |
-| `VITE_ANALYTICS_HOST` | the production hostname Vercel assigns, exactly |
+| `VITE_ANALYTICS_HOST` | the production hostname Vercel assigns, exactly (`satranc.ozgurakanay.com` counts as well) |
 | `VITE_PUBLIC_URL` | `https://ozgurakanay.com/satranc/` |
 | `VITE_BASE_PATH` | unset (the site is served from `/`) |
 | `VITE_POSTHOG_HOST` | unset (defaults to `/olay`) |
@@ -79,7 +91,8 @@ under the same policy:
 - `X-Content-Type-Options: nosniff`, `Referrer-Policy:
   strict-origin-when-cross-origin`, and a `Permissions-Policy` that closes
   camera, microphone, location, payment and device APIs.
-- `X-Robots-Tag: noindex` on `*.vercel.app`, and a canonical link to
+- `X-Robots-Tag: noindex` on `*.vercel.app` and on `satranc.ozgurakanay.com`,
+  the project's own address, and a canonical link to
   `VITE_PUBLIC_URL`, so search engines list the public address only.
 
 ## The page on the personal site

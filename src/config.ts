@@ -6,6 +6,9 @@ const params = new URLSearchParams(window.location.search);
 /** Deep link: `?parti=3` opens game 3 of the match, `&hamle=24` shows the position after 24 half-moves. */
 const linked = readShareParams(window.location.search);
 
+/** This site's own address. The personal site frames it from here, because some networks cannot reach vercel.app. */
+export const OWN_HOST = 'satranc.ozgurakanay.com';
+
 /** The World Rapid & Blitz Championships, Istanbul, 26 to 30 December 2026. One of its tournaments names the whole event. */
 export const EVENT_TOUR_ID = 'wUgQa6Qd';
 /** The day it begins. Streams from before then belong to something else. */
