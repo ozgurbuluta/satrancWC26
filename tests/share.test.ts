@@ -57,12 +57,13 @@ describe('share links', () => {
     }
   });
 
-  it('a board of the event is linked on this deployment, by its round and its game', () => {
+  it('a board of the event is linked on the public address, by its round and its game', () => {
     const board = { roundId: 'aq4Oqyux', gameId: 'm94y0dnm' };
     const url = buildShareUrl({ board, ply: 24 }, PUBLIC, OWN);
-    expect(url).toBe('https://satrancwc26.vercel.app/?oyun=aq4Oqyux.m94y0dnm&hamle=24');
+    expect(url).toBe('https://ozgurakanay.com/satranc/?oyun=aq4Oqyux.m94y0dnm&hamle=24');
     expect(readShareParams(new URL(url).search)).toEqual({ gameNo: undefined, ply: 24, board });
-    expect(buildShareUrl({ board: { roundId: 'x&y=1', gameId: 'm94y0dnm' }, ply: 24 }, PUBLIC, OWN)).toBe('https://satrancwc26.vercel.app/');
+    expect(buildShareUrl({ board: { roundId: 'x&y=1', gameId: 'm94y0dnm' }, ply: 24 }, PUBLIC, OWN)).toBe(PUBLIC);
+    expect(buildShareUrl({ board, ply: 24 }, undefined, OWN)).toBe('https://satrancwc26.vercel.app/?oyun=aq4Oqyux.m94y0dnm&hamle=24');
   });
 
   it('reading a link ignores anything malformed or out of range', () => {
