@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import streams from './api/streams.js';
+import standings from './api/standings.js';
 
 // "/" by default. "/satranc/" serves the site from a sub-folder of another site.
 const base = (process.env.VITE_BASE_PATH || '/').replace(/\/*$/, '/');
@@ -10,6 +11,7 @@ const base = (process.env.VITE_BASE_PATH || '/').replace(/\/*$/, '/');
 const localApi = (): Plugin => {
   // Must return nothing: Vite treats a returned function as a hook to run later.
   const mount = (server: { middlewares: { use: (path: string, fn: (req: unknown, res: unknown) => void) => unknown } }): void => {
+    server.middlewares.use(`${base}api/standings`, (req, res) => void standings(req, res));
     server.middlewares.use(`${base}api/streams`, (req, res) => void streams(req, res));
   };
   return { name: 'local-api', configureServer: mount, configurePreviewServer: mount };
