@@ -1,7 +1,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ScheduleView, StandingsView } from '../src/components/Tournament';
+import { PlayerBar } from '../src/components/PlayerBar';
+import { ProfileDialog, ScheduleView, StandingsView } from '../src/components/Tournament';
 import { GamesView } from '../src/components/EventViews';
 import { ViewNav } from '../src/components/Header';
 import { useEvent } from '../src/eventStore';
@@ -28,7 +29,7 @@ let root: Root;
 let host: HTMLDivElement;
 function Views() {
   const view = useStore(s => s.view);
-  return <><ViewNav bottom />{view === 'schedule' ? <ScheduleView /> : view === 'standings' ? <StandingsView /> : view === 'games' ? <GamesView /> : null}</>;
+  return <><ProfileDialog /><ViewNav bottom />{view === 'schedule' ? <ScheduleView /> : view === 'standings' ? <StandingsView /> : view === 'games' ? <GamesView /> : null}</>;
 }
 const click = async (selector: string) => {
   const target = host.querySelector<HTMLButtonElement>(selector);
@@ -45,8 +46,8 @@ beforeEach(async () => {
   document.body.appendChild(host);
   root = createRoot(host);
   const tour = { id: 'a', name: 'Rapid | Open', slug: 'rapid', url: '' };
-  useStore.setState({ view: 'schedule', rounds: [], roundId: undefined, settings: { ...useStore.getState().settings, spoilerShield: false, lang: 'tr' } });
-  useEvent.setState({ ready: true, resultPlayer: undefined, sectionId: undefined, roundN: undefined,
+  useStore.setState({ view: 'schedule', gameId: undefined, paused: false, resultVisible: false, rounds: [], roundId: undefined, settings: { ...useStore.getState().settings, delaySec: 0, spoilerShield: false, lang: 'tr' } });
+  useEvent.setState({ ready: true, profile: undefined, resultPlayer: undefined, sectionId: undefined, roundN: undefined,
     sections: sectionsOf([tour]), tours: { a: { tour, rounds: [first, second] } }, open,
     boards: {
       ra: boardsFrom({ round: first, games: [{ id: 'game-A', name: '', players: [CARLSEN, EDIZ], status: '0-1' }] }, 'a', 1, date),
@@ -116,4 +117,70 @@ it('keeps the English view and hides results under spoiler protection', async ()
   expect(host.querySelector('button.record-row .game-outcome')?.textContent).toContain('Hidden');
   await click('.tour-line .text-action');
   expect(host.querySelector('button.rank-grid')).toBeTruthy();
+});
+
+async function renderBoard() {
+  const board = useEvent.getState().boards.rb[0];
+  const game = { ...board, round: '2.1', initialFen: board.fen, plies: [], resultSeenAt: 0 };
+  await act(async () => {
+    useStore.setState({ view: 'live', gameId: game.id, roundId: board.roundId, games: { [game.id]: game }, resultVisible: true });
+    useEvent.setState({ sectionId: 'rapid-women' });
+    root.render(<>
+      {(['black', 'white'] as const).map(color => <PlayerBar key={color} game={game} color={color}
+        player={game[color]} shown={0} atLiveEdge={true} captured={[]} lead={0} />)}
+      <ProfileDialog />
+    </>);
+  });
+}
+
+it('keeps both tournament scores separate from Elo and the individual game result', async () => {
+  await renderBoard();
+  const bars = [...host.querySelectorAll('.player-bar')];
+  expect(bars.map(b => b.querySelector('.tour-points')?.textContent)).toEqual(['½puan', '1½puan']);
+  expect(bars.map(b => b.querySelector('.outcome')?.textContent)).toEqual(['½', '½']);
+  expect(bars[1].querySelector('.rating')?.textContent).toBe(String(EDIZ.rating));
+  await click('.player-link[aria-label^="Ediz"]');
+  expect(host.querySelector('dialog[open] .profile-top')?.textContent).toContain('Hızlı Açık');
+  expect(host.querySelector('dialog .official-total b')?.textContent).toContain('1½');
+  expect(host.querySelector('dialog .record-row[aria-current]')?.textContent).toContain('Berabere');
+  expect(host.querySelector('dialog .record-row:last-child')?.textContent).toContain('Kazandı');
+  expect(useStore.getState().view).toBe('live');
+  expect(useStore.getState().gameId).toBe('game-B');
+  await click('dialog button[aria-label="Kapat"]');
+  expect(host.querySelector('dialog')).toBeNull();
+  expect(open).not.toHaveBeenCalled();
+  await click('.player-link[aria-label^="Magnus"]');
+  expect(host.querySelector('dialog .record-row:last-child')?.textContent).toContain('Kaybetti');
+  await click('dialog .record-row:last-child');
+  expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'game-A', roundId: 'ra' }), 'manual', String(CARLSEN.fideId));
+  expect(host.querySelector('dialog')).toBeNull();
+});
+
+it('keeps the spoiler shield and the stream delay when checking player names', async () => {
+  await renderBoard();
+  await act(async () => { useStore.setState({ resultVisible: false, settings: { ...useStore.getState().settings, delaySec: 10 } }); });
+  expect(host.querySelector('.tour-points')).toBeNull();
+  await click('.player-link');
+  expect(host.querySelector('dialog .record-row[aria-current]')?.textContent).toContain('Gizli');
+  expect(host.querySelector('dialog .official-total')).toBeNull();
+  await act(async () => { useStore.setState({ settings: { ...useStore.getState().settings, lang: 'en', spoilerShield: true, delaySec: 0 } }); });
+  expect(host.querySelector('.tour-points')).toBeNull();
+  expect(host.querySelector('dialog .record-row:last-child')?.textContent).toContain('Hidden');
+  expect(host.querySelector('dialog .record-stats')).toBeNull();
+});
+
+it('opens results from either name in pairings and keeps the game button independent', async () => {
+  await click('.date-row button:first-child');
+  await click('button.pairing');
+  expect([...host.querySelectorAll('.board-line .tour-points')].map(x => x.textContent)).toEqual(['0', '1']);
+  await click('.line-side.black .player-link');
+  expect(host.querySelector('dialog h2')?.textContent).toContain('Ediz Gürel');
+  expect(open).not.toHaveBeenCalled();
+  await click('.profile-top button');
+  await act(async () => { useStore.setState({ settings: { ...useStore.getState().settings, gamesAsList: false } }); });
+  await click('.side-row .player-link');
+  expect(host.querySelector('dialog h2')?.textContent).toContain('Ediz Gürel');
+  await click('.profile-top button');
+  await click('.card-open');
+  expect(open).toHaveBeenCalledOnce();
 });

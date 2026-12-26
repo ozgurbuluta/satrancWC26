@@ -5,11 +5,12 @@ import { MAX_FAVOURITES, useFavourites } from '../favourites';
 import { currentRounds, boardsOf, isTurkish, seatOf, shownRound, showResults, turkishPlayers, useEvent, type CurrentRound, type Seat } from '../eventStore';
 import { useActiveInView, useIsMobile, useNow, useT } from '../hooks';
 import { track } from '../lib/analytics';
-import { pointsOf, scoreBefore, sideOf, stateOf, type Board, type EventRound } from '../lib/event';
-import { displayName, fedFlag, formatEval, formatPoints, shortName } from '../lib/format';
+import { pointsOf, sideOf, stateOf, type Board, type EventRound } from '../lib/event';
+import { displayName, fedFlag, formatEval, shortName } from '../lib/format';
 import { fold, ratingOf, ROSTER, searchPlayers, type Player } from '../lib/players';
 import { isHeldBack, useStore, type OpenedBy } from '../store';
-import { BoardCard, BoardLine, MiniBoard, Star, useBoardScore, SideClock } from './BoardCard';
+import { useRoundScores } from './PlayerLink';
+import { BoardCard, BoardLine, FocusedCard, MiniBoard, Star, useBoardScore, SideClock } from './BoardCard';
 
 const nameOf = (p: Player) => ({ name: p.name, fideId: p.id });
 
@@ -85,6 +86,7 @@ export function GamesView() {
   const [onlyLive, setOnlyLive] = useState(false);
   const { startOf } = useProgramme();
   const shown = shownRound({ sections, tours, sectionId, roundN }, now);
+  const scores = useRoundScores(shown?.section, shown?.round.parts[0]?.roundId);
   const strip = useActiveInView<HTMLDivElement>(`${shown?.section.id}:${shown?.round.n}`);
   if (!shown) return null;
   const { section, rounds, round } = shown;
@@ -152,13 +154,13 @@ export function GamesView() {
         asList ? (
           <div className="board-list">
             {list.map(b => (
-              <BoardLine key={b.id} board={b} onOpen={goTo} />
+              <BoardLine key={b.id} board={b} scores={scores} onOpen={goTo} />
             ))}
           </div>
         ) : (
           <div className="board-grid">
             {list.map(b => (
-              <BoardCard key={b.id} board={b} onOpen={goTo} />
+              <BoardCard key={b.id} board={b} scores={scores} onOpen={goTo} />
             ))}
           </div>
         )
@@ -181,18 +183,8 @@ const ORDER = { live: 0, ahead: 1, over: 2 } as const;
 const useFollowed = (players: Player[], current: CurrentRound[], boards: Record<string, Board[]>): Followed[] =>
   useMemo(() => players.map(player => ({ player, seat: seatOf(player.id, current, boards) })), [players, current, boards]);
 
-/** Score so far, the points of a game that is over included. Nothing where it cannot be known from the boards. */
-const scoreNow = (id: string, seat: Seat, boards: Record<string, Board[]>): number | undefined => {
-  if (seat.section.phase === 'final' || seat.section.phase === 'other') return undefined;
-  // A score gives away the result of a game that this viewer keeps paused.
-  const s = useStore.getState();
-  if (seat.rounds.some(r => boardsOf(r, boards).some(b => sideOf(b, id) && isHeldBack(b.id, s)))) return undefined;
-  const before = scoreBefore(id, seat.rounds, seat.round.n, boards);
-  return before === undefined ? undefined : before + (pointsOf(seat.board, seat.side) ?? 0);
-};
-
 /** The games of a list of players: those being played first, then those about to start, then those that are over. */
-function PlayerGames({ followed, boards }: { followed: Followed[]; boards: Record<string, Board[]> }) {
+function PlayerGames({ followed }: { followed: Followed[] }) {
   const t = useT();
   const seen = new Set<string>();
   const seated = followed
@@ -214,14 +206,12 @@ function PlayerGames({ followed, boards }: { followed: Followed[]; boards: Recor
               </h3>
               <div className="board-grid">
                 {g.list.map(({ player, seat }) => {
-                  const score = scoreNow(player.id, seat, boards);
                   return (
                     <div key={seat.board.id} className="followed-game">
-                    <BoardCard
+                    <FocusedCard
                       board={seat.board}
                       focus={player.id}
                       note={roundName(seat.section, seat.round, t)}
-                      score={score === undefined ? undefined : t.scoreSoFar.replace('{p}', formatPoints(score))}
                       onOpen={goTo}
                     />
                     <button type="button" className="text-action history-action"
@@ -300,7 +290,7 @@ export function TurkishView() {
         </h2>
         <BeforeEventNote />
       </div>
-      <PlayerGames followed={followed} boards={boards} />
+      <PlayerGames followed={followed} />
       <Unseated followed={followed} current={current} />
     </section>
   );
@@ -380,7 +370,7 @@ export function FavouritesView() {
         )}
         {players.length ? <BeforeEventNote /> : <p className="muted">{t.noFavourites.replace('{max}', String(MAX_FAVOURITES))}</p>}
       </div>
-      <PlayerGames followed={followed} boards={boards} />
+      <PlayerGames followed={followed} />
       <Unseated followed={followed} current={current} />
       <Finder current={current} />
     </section>
@@ -528,7 +518,7 @@ export function OpenGame() {
   if (!board) return null;
   return (
     <div className="open-game">
-      <BoardCard board={board} focus={useEvent.getState().anchor} note={t.openGameHere} onOpen={() => setView('live')} />
+      <FocusedCard board={board} focus={useEvent.getState().anchor} note={t.openGameHere} onOpen={() => setView('live')} />
       <button type="button" className="btn" onClick={() => setView('live')}>
         <span className="open-names">
           {shortName(board.white)} – {shortName(board.black)}

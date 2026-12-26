@@ -23,6 +23,8 @@ export interface EventState {
   sectionId?: string;
   /** Player whose complete record is open in the standings. */
   resultPlayer?: Player;
+  /** A quick look at a player's games, without navigating away or moving the board. */
+  profile?: { player: Player; sectionId: string; gameId: string };
   roundN?: number;
   /** FIDE id of the player whose games the board follows from round to round. */
   anchor?: string;
@@ -202,6 +204,23 @@ const jobs = (now: number): Job[] => {
         else if (r.finished) want(r, 9, false);
       }
     }
+    // Complete the selected player's history on demand. Existing rounds are shared with the
+    // standings and always take lower priority than the live position.
+    const profile = s.profile && s.sections.find(section => section.id === s.profile?.sectionId);
+    if (profile) {
+      for (const r of roundsOf(profile, s.tours)) {
+        if (r.ongoing) want(r, 2, true);
+        else if (r.finished) want(r, 9, false);
+      }
+    }
+    // The open board may be a linked replay, in a different section from the last list viewed.
+    const scoring = view === 'games' ? shown : view === 'live' && openRoundId ? s.sections.flatMap(section => {
+      const list = roundsOf(section, s.tours);
+      const round = list.find(r => r.parts.some(p => p.roundId === openRoundId));
+      return round ? [{ section, rounds: list, round }] : [];
+    })[0] : undefined;
+    if (scoring) for (const r of scoring.rounds)
+      if (r.finished && r.n < scoring.round.n) want(r, 9, false);
     want(shown?.round, 2, true);
     if (view === 'standings' && shown) want(currentRound(shown.rounds, now), 2, true);
     for (const c of current) {
@@ -373,7 +392,7 @@ const follow = () => {
   s.announceBoard(seat.board);
   const up = useStore.getState().nextUp;
   if (!up) return;
-  const idle = s.viewPly === null && !s.preview && !s.analysis;
+  const idle = s.viewPly === null && !s.preview && !s.analysis && !e.profile;
   if (!idle) useStore.setState({ nextUp: { ...up, since: Date.now() } });
   else if (Date.now() - up.since >= AUTO_SWITCH_SEC * SECOND) e.open(seat.board, 'auto', e.anchor);
 };

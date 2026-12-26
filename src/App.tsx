@@ -6,7 +6,7 @@ import { Board } from './components/Board';
 import { CatchUpBar } from './components/CatchUpBar';
 import { EngineCard, EvalStrip, WinChance } from './components/EnginePanel';
 import { FavouritesView, GamesView, NoBoardYet, OpenGame, QuickBar, TurkishView } from './components/EventViews';
-import { ScheduleView, StandingsView } from './components/Tournament';
+import { ProfileDialog, ScheduleView, StandingsView } from './components/Tournament';
 import { Header, ViewNav } from './components/Header';
 import { startEvent, useEvent } from './eventStore';
 import { stateOf } from './lib/event';
@@ -595,6 +595,7 @@ export default function App() {
         {!isMobile && <div className="divider" onPointerDown={startDrag} role="separator" aria-orientation="vertical" />}
         {sideColumn}
       </main>
+      {!IS_MATCH && <ProfileDialog />}
       {!IS_MATCH && <AlertToast />}
       {!IS_MATCH && isMobile && <ViewNav bottom />}
       <footer className="foot">

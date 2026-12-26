@@ -1,10 +1,12 @@
 import { memo } from 'react';
+import type { RoundScores } from '../lib/roundScores';
+import { PlayerLink, useBoardScores } from './PlayerLink';
 import { useFavourites } from '../favourites';
 import { useNow, useScoresVersion, useT } from '../hooks';
 import { lowClock } from '../lib/clock';
 import { scoreOf, winningChances } from '../lib/engine';
 import { clockOf, pointsOf, stateOf, type Board, type BoardSide } from '../lib/event';
-import { displayName, fedFlag, formatClock, shortName } from '../lib/format';
+import { displayName, fedFlag, formatClock } from '../lib/format';
 import { rosterPlayer, type Player } from '../lib/players';
 import { isHeldBack, useStore } from '../store';
 
@@ -77,7 +79,7 @@ export function Star({ player, where }: { player: Player | undefined; where: 'li
 
 const POINTS = { 0: '0', 0.5: '½', 1: '1' } as const;
 
-function SideRow({ board, side, big, held, starred }: { board: Board; side: 'white' | 'black'; big: boolean; held: boolean; starred: boolean }) {
+function SideRow({ board, side, big, held, starred, scores }: { board: Board; scores?: RoundScores; side: 'white' | 'black'; big: boolean; held: boolean; starred: boolean }) {
   const p = board[side];
   const points = held ? undefined : pointsOf(board, side);
   return (
@@ -85,7 +87,7 @@ function SideRow({ board, side, big, held, starred }: { board: Board; side: 'whi
       <span className="flag" aria-hidden="true">
         {fedFlag(p.fed)}
       </span>
-      <span className="side-name">{shortName(p)}</span>
+      <PlayerLink board={board} side={side} scores={scores} />
       {starred && <Star player={asPlayer(p)} where="card" />}
       {points !== undefined ? <b className="side-points">{POINTS[points]}</b> : !held && stateOf(board) === 'live' && <SideClock board={board} side={side} />}
     </div>
@@ -101,9 +103,23 @@ export const useBoardScore = (board: Board, held: boolean) => {
 
 /**
  * One board of a round: both players with their clocks, and the position between them. The whole card opens the game;
- * the stars on it are buttons of their own.
+ * the player names and stars are separate buttons.
  */
-export const BoardCard = memo(function BoardCard({ board, focus, note, score: points, onOpen }: { board: Board; focus?: string; note?: string; score?: string; onOpen: (board: Board, focus?: string) => void }) {
+interface CardProps {
+  board: Board;
+  focus?: string;
+  note?: string;
+  scores?: RoundScores;
+  onOpen: (board: Board, focus?: string) => void;
+}
+
+/** Focused cards can come from different competitions. Round lists already supply their shared scores. */
+export function FocusedCard(props: CardProps) {
+  const scores = useBoardScores(props.board);
+  return <BoardCard {...props} scores={scores} />;
+}
+
+export const BoardCard = memo(function BoardCard({ board, focus, note, scores, onOpen }: CardProps) {
   const t = useT();
   const open = useStore(s => s.gameId === board.id);
   const held = useStore(s => isHeldBack(board.id, s));
@@ -118,7 +134,6 @@ export const BoardCard = memo(function BoardCard({ board, focus, note, score: po
       <button type="button" className="card-open" aria-label={t.openBoardOf.replace('{names}', names)} aria-current={open ? 'true' : undefined} onClick={() => onOpen(board, focus)} />
       <div className="card-meta">
         <span>{note ?? t.boardNo.replace('{n}', String(board.no))}</span>
-        {points && <span className="card-score">{points}</span>}
         {open ? (
           <b className="on-board">{t.onBoardNow}</b>
         ) : held ? (
@@ -131,7 +146,7 @@ export const BoardCard = memo(function BoardCard({ board, focus, note, score: po
         {/* a card about one player has their star only, up here; otherwise either of the two may be the one to follow */}
         {focus !== undefined && <Star player={asPlayer(board[near])} where="card" />}
       </div>
-      <SideRow board={board} side={far} big={false} held={held} starred={focus === undefined} />
+      <SideRow board={board} scores={scores} side={far} big={false} held={held} starred={focus === undefined} />
       <div className="card-board">
         <MiniBoard fen={held ? '8/8/8/8/8/8/8/8 w - - 0 1' : board.fen} lastMove={held ? undefined : board.lastMove} flipped={near === 'black'} />
         {score && (
@@ -140,13 +155,13 @@ export const BoardCard = memo(function BoardCard({ board, focus, note, score: po
           </span>
         )}
       </div>
-      <SideRow board={board} side={near} big={focus !== undefined} held={held} starred={focus === undefined} />
+      <SideRow board={board} scores={scores} side={near} big={focus !== undefined} held={held} starred={focus === undefined} />
     </article>
   );
 });
 
 /** The same board as one line of a list, White on the left as in a pairing sheet. */
-export const BoardLine = memo(function BoardLine({ board, onOpen }: { board: Board; onOpen: (board: Board) => void }) {
+export const BoardLine = memo(function BoardLine({ board, onOpen, scores }: { board: Board; scores?: RoundScores; onOpen: (board: Board) => void }) {
   const t = useT();
   const open = useStore(s => s.gameId === board.id);
   const held = useStore(s => isHeldBack(board.id, s));
@@ -158,7 +173,7 @@ export const BoardLine = memo(function BoardLine({ board, onOpen }: { board: Boa
       <span className="flag" aria-hidden="true">
         {fedFlag(board[which].fed)}
       </span>
-      <span className="side-name">{shortName(board[which])}</span>
+      <PlayerLink board={board} side={which} scores={scores} />
       {board[which].rating && <span className="rating">{board[which].rating}</span>}
       <Star player={asPlayer(board[which])} where="card" />
     </span>

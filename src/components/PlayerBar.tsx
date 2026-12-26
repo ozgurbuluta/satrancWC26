@@ -3,7 +3,8 @@ import { lowClock } from '../lib/clock';
 import { displayName, fedFlag, formatClock } from '../lib/format';
 import type { GameData, PlayerInfo } from '../lib/pgn';
 import { clocksAt, useStore } from '../store';
-import { KNOWN_PLAYERS } from '../config';
+import { IS_MATCH, KNOWN_PLAYERS } from '../config';
+import { BoardPlayer } from './PlayerLink';
 
 const GLYPH: Record<string, string> = { q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
 
@@ -50,7 +51,8 @@ export function PlayerBar({ game, color, player, shown, atLiveEdge, captured, le
       <div className="player-meta">
         <div className="player-name">
           {player.title && <span className="title-badge">{player.title}</span>}
-          <span className="name">{displayName(player)}</span>
+          {IS_MATCH ? <span className="name">{displayName(player)}</span> :
+            <BoardPlayer gameId={game.id} side={color} fallback={displayName(player)} />}
           {player.rating && <span className="rating">{player.rating}</span>}
         </div>
         <div className="captured" aria-hidden="true">

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { boardsFrom, roundsOf, sectionsOf, type Board, type EventRound } from '../src/lib/event';
 import { istanbulDay, programme } from '../src/lib/programme';
 import { ROSTER } from '../src/lib/players';
+import { roundScores } from '../src/lib/roundScores';
 import { standings, type Published } from '../src/lib/standings';
 import fixtures from './fixtures/rounds.json';
 
@@ -95,5 +96,27 @@ describe('Istanbul programme', () => {
     expect(programme(sections, tours, true)[0].women?.round).toEqual(roundsOf(women, tours)[0]);
     expect(programme(sections, tours, false)).toHaveLength(1);
     expect(programme(sections, {}, false)).toEqual([]);
+  });
+});
+
+describe('points beside a player on a specific board', () => {
+  it('shows the total across board groups, including a draw but excluding an unfinished game', () => {
+    const { score } = roundScores(open, rounds, 2, boards, undefined, none);
+    expect(score(boards.a2[0], 'white')).toBe(1);
+    expect(score(boards.a2[0], 'black')).toBe(0.5);
+    expect(score(boards.b2[0], 'white')).toBe(1.5);
+    expect(score(boards.b2[0], 'black')).toBe(0);
+  });
+  it('uses an official bye once and never adds the current round twice', () => {
+    const base = { ...published, rows: published.rows.map(row => ({ ...row, points: row.seed === 3 ? 1 : row.points })) };
+    expect(roundScores(open, rounds, 2, { b2: boards.b2 }, base, none).score(boards.b2[0], 'white')).toBe(2);
+    const updated = { round: 2, rows: base.rows.map(row => ({ ...row, points: row.seed === 3 ? 2 : row.points })) };
+    expect(roundScores(open, rounds, 2, boards, updated, none).score(boards.b2[0], 'white')).toBe(2);
+    expect(roundScores(open, rounds, 1, boards, updated, none).score(boards.b1[0], 'black')).toBe(0.5);
+  });
+  it('does not invent missing points or disclose a held result or a Swiss total in a final', () => {
+    expect(roundScores(open, rounds, 2, { b2: boards.b2 }, undefined, none).score(boards.b2[0], 'white')).toBeUndefined();
+    expect(roundScores(open, rounds, 2, boards, published, id => id === 'b1').score(boards.a2[0], 'black')).toBeUndefined();
+    expect(roundScores({ ...open, phase: 'final' }, rounds, 2, boards, published, none).score(boards.b2[0], 'black')).toBeUndefined();
   });
 });
