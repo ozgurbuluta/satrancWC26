@@ -137,8 +137,12 @@ function RecordView({ entry, section, rounds, shield, waiting, published, profil
   const games = entry.games;
   const link = entry.seed && officialURL(section, entry.seed);
   const counts = [1, 0.5, 0].map(p => games.filter(g => g.points === p).length);
-  const recent = games.filter(g => g.round.n > (published?.round ?? 0) && g.points !== undefined);
-  const liveTotal = published && entry.seed && recent.length ? entry.points + recent.reduce((sum, g) => sum + g.points!, 0) : undefined;
+  const ranked = !!(published && entry.seed);
+  const through = ranked ? published!.round : 0;
+  const recent = games.filter(g => g.round.n > through && g.points !== undefined);
+  const complete = recent.length > 0 && recent.every((g, i) => g.round.n === through + i + 1);
+  const liveTotal = complete && (section.phase === 'rapid' || section.phase === 'blitz')
+    ? recent.reduce((sum, g) => sum + g.points!, ranked ? entry.points : 0) : undefined;
   const visibleRounds = profile
     ? rounds.filter(r => r.finished || r.ongoing || games.some(g => g.round.n === r.n)).reverse()
     : rounds;
@@ -154,10 +158,11 @@ function RecordView({ entry, section, rounds, shield, waiting, published, profil
           <h2 className="list-title">{fedFlag(player.fed)} {nameOf(player)}{trustedId(player) && <Star player={player} where="list" />}</h2>
           <p>{[profile ? player.title : sectionName(section, t), player.fed, entry.rating && 'Elo ' + entry.rating].filter(Boolean).join(' · ')}</p>
         </div>
-        {!shield && published && entry.seed && <div className="official-total">
-          {liveTotal !== undefined && <b>{formatPoints(liveTotal)} {t.pointUnit}</b>}
-          {liveTotal === undefined && <b>#{entry.rank} · {formatPoints(entry.points)} {t.pointUnit}</b>}
-          <span>{t.officialAfter.replace('{n}', String(published.round))}{liveTotal !== undefined ? ' · #' + entry.rank : ''}</span>
+        {!shield && (ranked || liveTotal !== undefined) && <div className="official-total">
+          <b>{liveTotal === undefined && '#' + entry.rank + ' · '}{formatPoints(liveTotal ?? entry.points)} {t.pointUnit}</b>
+          <span>{ranked
+            ? t.officialAfter.replace('{n}', String(through)) + (liveTotal === undefined ? '' : ' · #' + entry.rank)
+            : t.broadcastTotals}</span>
         </div>}
       </div>
       {!shield && !waiting && <div className="record-stats" aria-label={t.broadcastTotals}>

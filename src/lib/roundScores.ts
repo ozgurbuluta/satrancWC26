@@ -55,6 +55,6 @@ export function roundScores(
     }
     return total + (pointsOf(board, side) ?? 0);
   };
-  return { section, n, score, swiss };
+  return { section, n, score };
 }
 export type RoundScores = ReturnType<typeof roundScores>;

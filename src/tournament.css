@@ -233,6 +233,7 @@ button.pairing b { color: var(--accent-strong); }
   gap: 5px;
 }
 .small-player .side-name { flex: 0 1 auto; }
+.side-row .small-player { gap: 3px; }
 .small-player .tour-points { font-size: 12px; padding: 1px 4px; }
 .side-row { container: names / inline-size; }
 .side-row .side-clock, .side-row .star { margin-left: auto; }
@@ -243,7 +244,8 @@ button.pairing b { color: var(--accent-strong); }
   .line-side.black .small-player { flex-direction: row-reverse; }
 }
 @media (max-width: 900px) {
-  .line-side .small-player { min-height: 34px; }
+  .line-side .small-player { min-height: 40px; }
+  .side-row .small-player { min-height: 36px; }
   .line-side .rating { flex: none; }
 }
 @container player (max-width: 530px) {
@@ -303,7 +305,7 @@ body:has(.player-dialog[open]) { overflow: hidden; }
 }
 .profile-top button:hover { background: var(--ink-2); }
 .profile-top button:focus-visible { outline-color: var(--mint); }
-.profile-view { display: grid; gap: 14px; padding: 20px 22px 10px; }
+.profile-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 22px 10px; }
 .profile-view .record-title { gap: 10px; }
 .profile-view .list-title { font-size: 21px; margin: 0; overflow-wrap: anywhere; }
 .profile-view .record-title > div:first-child { min-width: 0; }
@@ -336,7 +338,7 @@ body:has(.player-dialog[open]) { overflow: hidden; }
   .profile-view { padding: 16px 14px 6px; gap: 12px; }
   .profile-view .list-title { font-size: 18px; }
   .profile-view .record-title { align-items: flex-start; flex-wrap: nowrap; }
-  .profile-view .official-total { flex: none; }
+  .profile-view .official-total { flex: 0 0 auto; max-width: 38%; }
   .profile-view .official-total b { font-size: 15px; }
   .profile-view .record-stats { justify-content: space-between; gap: 4px; font-size: 11px; }
   .profile-view .record-stats b { font-size: 15px; }
