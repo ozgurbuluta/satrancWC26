@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useT } from '../hooks';
+import { eventTimeZone, useBoardStart } from '../useProgramme';
 import { localizeSan } from '../lib/format';
 import type { GameData } from '../lib/pgn';
 import { useStore, type Analysis } from '../store';
@@ -44,7 +45,7 @@ export function MoveStrip({ game, shown, line, ownMoves, backLabel, atNewest, fl
   const notation = useStore(s => s.settings.notation);
   const revealed = useStore(s => s.revealed);
   const paused = useStore(s => s.paused);
-  const startsAt = useStore(s => s.rounds.find(r => r.id === s.roundId)?.startsAt);
+  const startsAt = useBoardStart();
   const resultVisible = useStore(s => s.resultVisible);
   const lang = useStore(s => s.settings.lang);
   const step = useStore(s => s.step);
@@ -75,7 +76,7 @@ export function MoveStrip({ game, shown, line, ownMoves, backLabel, atNewest, fl
   const waiting = !paused && !resultVisible && revealed === 0;
   const liveNow = !paused && !resultVisible && revealed > 0;
   const scheduledDate = startsAt
-    ? new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(startsAt)
+    ? new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : 'en-GB', { timeZone: eventTimeZone, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(startsAt)
     : t.startingSoon;
 
   return (
@@ -158,7 +159,7 @@ export function MoveStrip({ game, shown, line, ownMoves, backLabel, atNewest, fl
         <span className={`live-state ${liveNow ? 'on' : ''} ${waiting ? 'scheduled' : ''}`} role="status">
           {liveNow && <i className="pulse" aria-hidden="true" />}
           {liveNow ? t.liveShort : paused ? t.pausedPill : waiting ? (
-            startsAt ? <time dateTime={new Date(startsAt).toISOString()}>{scheduledDate}</time> : scheduledDate
+            startsAt ? <time title={eventTimeZone ? t.localTime : undefined} dateTime={new Date(startsAt).toISOString()}>{scheduledDate}</time> : scheduledDate
           ) : t.finished}
         </span>
       ) : (

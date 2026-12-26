@@ -1,10 +1,11 @@
+import { eventTimeZone, useProgramme } from '../useProgramme';
 import { roundName, sectionName, SectionPicker } from './SectionPicker';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_FAVOURITES, useFavourites } from '../favourites';
 import { currentRounds, boardsOf, isTurkish, seatOf, shownRound, showResults, turkishPlayers, useEvent, type CurrentRound, type Seat } from '../eventStore';
 import { useActiveInView, useIsMobile, useNow, useT } from '../hooks';
 import { track } from '../lib/analytics';
-import { pointsOf, scoreBefore, sideOf, stateOf, type Board } from '../lib/event';
+import { pointsOf, scoreBefore, sideOf, stateOf, type Board, type EventRound } from '../lib/event';
 import { displayName, fedFlag, formatEval, formatPoints, shortName } from '../lib/format';
 import { fold, ratingOf, ROSTER, searchPlayers, type Player } from '../lib/players';
 import { isHeldBack, useStore, type OpenedBy } from '../store';
@@ -13,7 +14,7 @@ import { BoardCard, BoardLine, MiniBoard, Star, useBoardScore, SideClock } from 
 const nameOf = (p: Player) => ({ name: p.name, fideId: p.id });
 
 export const whenText = (lang: 'tr' | 'en', at: number): string =>
-  new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(at);
+  new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : 'en-GB', { timeZone: eventTimeZone, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(at);
 
 /** Opens a board and shows it: the way from every list back to the big board. */
 export const goTo = (board: Board, focus?: string, how: OpenedBy = 'manual') => {
@@ -82,11 +83,17 @@ export function GamesView() {
   const now = useNow(20_000);
   const [query, setQuery] = useState('');
   const [onlyLive, setOnlyLive] = useState(false);
+  const { startOf } = useProgramme();
   const shown = shownRound({ sections, tours, sectionId, roundN }, now);
   const strip = useActiveInView<HTMLDivElement>(`${shown?.section.id}:${shown?.round.n}`);
   if (!shown) return null;
   const { section, rounds, round } = shown;
 
+  const roundTime = (r: EventRound) => {
+    const at = startOf(r);
+    return at ? whenText(lang, at) + (eventTimeZone ? ' · ' + t.localTime : '') : undefined;
+  };
+  const scheduled = roundTime(round);
   const all = boardsOf(round, boards);
   const finished = all.some(b => isHeldBack(b.id, useStore.getState())) ? 0 : all.filter(b => stateOf(b) === 'over').length;
   const list = all.filter(b => (!onlyLive || stateOf(b) === 'live') && (!query.trim() || hasPlayer(b, query)));
@@ -117,7 +124,7 @@ export function GamesView() {
               className={`round-btn ${r.n === round.n ? 'active' : ''} ${r.ongoing ? 'live' : ''} ${r.finished ? 'done' : ''}`}
               aria-pressed={r.n === round.n}
               aria-label={`${roundName(section, r, t)}${r.ongoing ? `, ${t.roundLive}` : ''}`}
-              title={r.startsAt ? whenText(lang, r.startsAt) : undefined}
+              title={roundTime(r)}
               onClick={() => {
                 pickRound(r.n);
                 track('round_select', { section: section.id, game_no: r.n });
@@ -132,7 +139,7 @@ export function GamesView() {
           {round.ongoing ? (
             <span className="live-dot">{t.roundLive}</span>
           ) : (
-            !round.finished && round.startsAt && <span className="muted">{t.roundStarts.replace('{when}', whenText(lang, round.startsAt))}</span>
+            !round.finished && scheduled && <span className="muted">{eventTimeZone ? scheduled : t.roundStarts.replace('{when}', scheduled)}</span>
           )}
         </h2>
         <div className="round-summary">
@@ -386,9 +393,10 @@ export function FavouritesView() {
 export const useFirstStart = (): number | undefined => {
   const current = useCurrent();
   const now = useNow(1000);
+  const { startOf } = useProgramme();
   const rounds = current.flatMap(c => c.rounds);
   if (!rounds.length || rounds.some(r => r.ongoing || r.finished)) return undefined;
-  const first = Math.min(...rounds.map(r => r.startsAt ?? Infinity));
+  const first = Math.min(...rounds.map(r => startOf(r) ?? Infinity));
   return Number.isFinite(first) && first > now ? first : undefined;
 };
 

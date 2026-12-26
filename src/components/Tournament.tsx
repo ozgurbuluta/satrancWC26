@@ -7,7 +7,8 @@ import type { Strings } from '../i18n';
 import { roundsOf, stateOf, type EventRound, type Section } from '../lib/event';
 import { displayName, fedFlag, formatPoints } from '../lib/format';
 import { ROSTER, searchPlayers, type Player } from '../lib/players';
-import { istanbulDay, programme, type Slot } from '../lib/programme';
+import { istanbulDay, type Slot } from '../lib/programme';
+import { useProgramme } from '../useProgramme';
 import { standings, type Entry, type Published } from '../lib/standings';
 import { isHeldBack, useStore } from '../store';
 import { Star } from './BoardCard';
@@ -52,10 +53,10 @@ function Pairings({ slot, now, at }: { slot?: Slot; now: number; at: number }) {
 export function ScheduleView() {
   const t = useT();
   const lang = useStore(s => s.settings.lang);
-  const { sections, tours, failed } = useEvent();
+  const failed = useEvent(s => s.failed);
+  const { rows } = useProgramme();
   const now = useNow(15_000);
   const [choice, choose] = useState('');
-  const rows = useMemo(() => programme(sections, tours, istanbul), [sections, tours]);
   const days = [...new Set(rows.map(r => istanbulDay(r.at)))];
   const date = choice || days.find(d => d >= istanbulDay(now)) || days.at(-1);
   const stamp = format(lang, { day: 'numeric', month: 'short' });
@@ -132,6 +133,7 @@ function RecordView({ entry, section, rounds, shield, waiting, published }: {
   const t = useT();
   const lang = useStore(s => s.settings.lang);
   const day = format(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const { startOf } = useProgramme();
   const player = entry.player;
   const boards = useEvent(s => s.boards);
   const games = entry.games;
@@ -166,7 +168,8 @@ function RecordView({ entry, section, rounds, shield, waiting, published }: {
         {rounds.map(round => {
           const g = games.find(x => x.round.n === round.n);
           const ready = round.parts.every(p => boards[p.roundId]);
-          const first = <span className="record-when"><b>{roundName(section, round, t)}</b>{round.startsAt && <small>{day.format(round.startsAt)}</small>}</span>;
+          const at = startOf(round);
+          const first = <span className="record-when"><b>{roundName(section, round, t)}</b>{at && <small>{day.format(at)}</small>}</span>;
           if (!g) return (
             <div key={round.n} className="record-row idle">
               {first}<span>{!ready && (round.finished || round.ongoing) ? t.loading : round.finished || round.ongoing ? t.unreported : t.awaitDraw}</span>

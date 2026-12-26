@@ -5,6 +5,7 @@ import { ScheduleView, StandingsView } from '../src/components/Tournament';
 import { GamesView } from '../src/components/EventViews';
 import { ViewNav } from '../src/components/Header';
 import { useEvent } from '../src/eventStore';
+import { useBoardStart } from '../src/useProgramme';
 import { useStore } from '../src/store';
 import { boardsFrom, sectionsOf } from '../src/lib/event';
 import { CARLSEN, EDIZ, roundInfo } from './event.helpers';
@@ -44,7 +45,7 @@ beforeEach(async () => {
   document.body.appendChild(host);
   root = createRoot(host);
   const tour = { id: 'a', name: 'Rapid | Open', slug: 'rapid', url: '' };
-  useStore.setState({ view: 'schedule', settings: { ...useStore.getState().settings, spoilerShield: false, lang: 'tr' } });
+  useStore.setState({ view: 'schedule', rounds: [], roundId: undefined, settings: { ...useStore.getState().settings, spoilerShield: false, lang: 'tr' } });
   useEvent.setState({ ready: true, resultPlayer: undefined, sectionId: undefined, roundN: undefined,
     sections: sectionsOf([tour]), tours: { a: { tour, rounds: [first, second] } }, open,
     boards: {
@@ -80,6 +81,28 @@ it('opens the correct round, then its results and the player’s original game, 
   await click('button.record-row');
   expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'game-A', roundId: 'ra' }), 'manual', String(EDIZ.fideId));
   expect(useStore.getState().view).toBe('live');
+});
+
+it('uses the same official start for a delayed broadcast in the calendar, games, player record and board', async () => {
+  const delayed = { ...first, startsAt: date + 5 * 60_000 };
+  await act(async () => {
+    const tour = useEvent.getState().tours.a;
+    useEvent.setState({ tours: { a: { ...tour, rounds: [delayed, second] } } });
+    useStore.setState({ rounds: [delayed], roundId: delayed.id });
+  });
+  await click('.date-row button:first-child');
+  expect(host.querySelector('time')?.textContent).toBe('14:00');
+  await click('button.pairing');
+  expect(host.querySelector('.round-btn.active')?.getAttribute('title')).toContain('14:00 · İstanbul saati');
+  await click('.round-summary button');
+  await click('button.rank-grid');
+  expect(host.querySelector('.record-when small')?.textContent).toContain('14:00');
+  function BoardStart() {
+    return <output>{useBoardStart()}</output>;
+  }
+  await act(async () => root.render(<BoardStart />));
+  expect(host.textContent).toBe(String(date));
+  expect(useEvent.getState().tours.a.rounds[0].startsAt).toBe(date + 5 * 60_000);
 });
 
 it('keeps the English view and hides results under spoiler protection', async () => {

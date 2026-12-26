@@ -1,5 +1,6 @@
 import { showResults } from '../eventStore';
 import { IS_MATCH } from '../config';
+import { useBoardStart } from '../useProgramme';
 import { useFavourites } from '../favourites';
 import { useNow, useT } from '../hooks';
 import { formatCountdown } from '../lib/format';
@@ -76,6 +77,7 @@ export function Header({ squares = false }: { squares?: boolean }) {
   const titleHalves = [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')];
   const roundIdx = rounds.findIndex(r => r.id === roundId);
   const round = rounds[roundIdx];
+  const startsAt = useBoardStart();
   const waiting = revealed === 0 && !resultVisible;
   const now = useNow(1000, waiting);
 
@@ -90,10 +92,10 @@ export function Header({ squares = false }: { squares?: boolean }) {
         {t.live}
       </span>
     );
-  else if (round?.startsAt && round.startsAt > now)
+  else if (startsAt && startsAt > now)
     status = (
       <span className="pill soon">
-        <span className="lbl">{t.startsIn}</span> <b>{formatCountdown(round.startsAt - now, t.dayLetter)}</b>
+        <span className="lbl">{t.startsIn}</span> <b>{formatCountdown(startsAt - now, t.dayLetter)}</b>
       </span>
     );
   else if (round) status = <span className="pill soon">{t.startingSoon}</span>;
