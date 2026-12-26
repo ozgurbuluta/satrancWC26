@@ -161,7 +161,7 @@ export const boardsFrom = (data: RoundJson, tourId: string, firstBoard: number, 
       clock: p.clock === undefined ? undefined : p.clock / 100,
     });
     const fen = g.fen ?? START_FEN;
-    const result = g.status === '½-½' ? '1/2-1/2' : g.status === '1-0' || g.status === '0-1' ? g.status : '*';
+    const result = g.status === '½-½' || g.status === '1/2-1/2' ? '1/2-1/2' : g.status === '1-0' || g.status === '0-1' ? g.status : '*';
     return [
       {
         id: g.id,

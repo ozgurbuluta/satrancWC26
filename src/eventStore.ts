@@ -21,6 +21,8 @@ export interface EventState {
   boards: Record<string, Board[]>;
   /** The competition and the round picked in the list of games. Nothing picked: the current ones. */
   sectionId?: string;
+  /** Player whose complete record is open in the standings. */
+  resultPlayer?: Player;
   roundN?: number;
   /** FIDE id of the player whose games the board follows from round to round. */
   anchor?: string;
@@ -49,7 +51,7 @@ export const useEvent = create<EventState>((set, get) => ({
   tours: {},
   boards: {},
   extra: {},
-  pickSection: id => set({ sectionId: id, roundN: undefined }),
+  pickSection: id => set({ sectionId: id, roundN: undefined, resultPlayer: undefined }),
   pickRound: n => set({ roundN: n }),
   open: (board, how, anchor) => {
     const tour = get().tours[board.tourId];
@@ -116,6 +118,19 @@ export const seatOf = (id: string, current: CurrentRound[], boards: Record<strin
   return seats.find(x => stateOf(x.board) === 'live') ?? seats[0];
 };
 
+/** Open the selected record without changing the board or video behind the list. */
+export const showResults = (player?: Player, sectionId?: string) => {
+  const s = useEvent.getState();
+  if (sectionId && sectionId !== s.sectionId) s.pickSection(sectionId);
+  useEvent.setState({ resultPlayer: player });
+  useStore.getState().setView('standings');
+};
+
+export const showRound = (section: Section, round: EventRound) => {
+  useEvent.setState({ sectionId: section.id, roundN: round.n, resultPlayer: undefined });
+  useStore.getState().setView('games');
+};
+
 // ---------- what to ask next ----------
 
 const wantedPlayers = (view: string, extra: Record<string, Player>): Player[] => {
@@ -178,8 +193,17 @@ const jobs = (now: number): Job[] => {
   };
   if (allRead) {
     const players = wantedPlayers(view, s.extra);
-    const shown = view === 'games' ? shownRound(s, now) : undefined;
+    const shown = view === 'games' || view === 'standings' ? shownRound(s, now) : undefined;
+    if (view === 'standings' && shown) {
+      // A standings view combines the selected competition's parts, including games on lower boards.
+      // Unpublished future rounds are not polled. Reuse the same serialized queue and completed-round cache.
+      for (const r of shown.rounds) {
+        if (r.ongoing) want(r, 2, true);
+        else if (r.finished) want(r, 9, false);
+      }
+    }
     want(shown?.round, 2, true);
+    if (view === 'standings' && shown) want(currentRound(shown.rounds, now), 2, true);
     for (const c of current) {
       const someone = players.some(p => p.women === c.section.women || !rosterPlayer(p.id));
       const isOpen = c.rounds.some(r => r.parts.some(p => p.roundId === openRoundId));
@@ -202,7 +226,8 @@ const nextJob = (now: number): Job | undefined => {
   let bestScore = 0;
   for (const job of jobs(now)) {
     const at = askedAt.get(job.key);
-    const score = at === undefined ? 1000 - job.rank : (now - at) / job.pace >= 1 ? Math.min(900, (now - at) / job.pace) : 0;
+    // While a long tournament's history loads, keep refreshing the live boards.
+    const score = at === undefined ? (job.rank >= 9 ? 0.5 : 1000 - job.rank) : (now - at) / job.pace >= 1 ? Math.min(900, (now - at) / job.pace) : 0;
     if (score > bestScore) {
       best = job;
       bestScore = score;
@@ -237,6 +262,8 @@ const unchanged = (was: Board | undefined, b: Board): boolean =>
   was.no === b.no &&
   was.white.clock === b.white.clock &&
   was.black.clock === b.black.clock &&
+  was.white.fideId === b.white.fideId &&
+  was.black.fideId === b.black.fideId &&
   was.white.name === b.white.name &&
   was.black.name === b.black.name &&
   Math.abs((was.movedAt ?? 0) - (b.movedAt ?? 0)) < 3 * SECOND;
@@ -255,7 +282,7 @@ const readRound = async (roundId: string, tourId: string, firstBoard: number) =>
       extra[p.fideId] = { id: p.fideId, name: p.name, title: p.title, fed: p.fed, women: !!s.sections.find(x => x.parts.some(y => y.tourId === tourId))?.women };
       more = true;
     }
-    if (data.round.finished && boards.every(b => b.result !== '*')) settled.add(roundId);
+    if (data.round.finished && boards.length && boards.every(b => b.result !== '*')) settled.add(roundId);
     // The answer also says whether the round has begun or ended, often before the list of rounds is read again.
     const tour = s.tours[tourId];
     const was = tour?.rounds.find(r => r.id === roundId);

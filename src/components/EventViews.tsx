@@ -1,10 +1,10 @@
+import { roundName, sectionName, SectionPicker } from './SectionPicker';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_FAVOURITES, useFavourites } from '../favourites';
-import { currentRounds, boardsOf, isTurkish, seatOf, shownRound, turkishPlayers, useEvent, type CurrentRound, type Seat } from '../eventStore';
+import { currentRounds, boardsOf, isTurkish, seatOf, shownRound, showResults, turkishPlayers, useEvent, type CurrentRound, type Seat } from '../eventStore';
 import { useActiveInView, useIsMobile, useNow, useT } from '../hooks';
-import type { Strings } from '../i18n';
 import { track } from '../lib/analytics';
-import { pointsOf, scoreBefore, sideOf, stateOf, type Board, type EventRound, type Section } from '../lib/event';
+import { pointsOf, scoreBefore, sideOf, stateOf, type Board } from '../lib/event';
 import { displayName, fedFlag, formatEval, formatPoints, shortName } from '../lib/format';
 import { fold, ratingOf, ROSTER, searchPlayers, type Player } from '../lib/players';
 import { isHeldBack, useStore, type OpenedBy } from '../store';
@@ -15,12 +15,8 @@ const nameOf = (p: Player) => ({ name: p.name, fideId: p.id });
 export const whenText = (lang: 'tr' | 'en', at: number): string =>
   new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(at);
 
-const phaseName = (s: Section, t: Strings): string => ({ rapid: t.phaseRapid, blitz: t.phaseBlitz, final: t.phaseFinal, other: s.name })[s.phase];
-export const sectionName = (s: Section, t: Strings): string => (s.phase === 'other' ? s.name : `${phaseName(s, t)} ${s.women ? t.sectionWomen : t.sectionOpen}`);
-export const roundName = (section: Section, r: EventRound, t: Strings): string => (section.phase === 'final' || !/^round\s*\d+$/i.test(r.name) ? r.name : t.roundNo.replace('{n}', String(r.n)));
-
 /** Opens a board and shows it: the way from every list back to the big board. */
-const goTo = (board: Board, focus?: string, how: OpenedBy = 'manual') => {
+export const goTo = (board: Board, focus?: string, how: OpenedBy = 'manual') => {
   useEvent.getState().open(board, how, focus);
   useStore.getState().setView('live');
 };
@@ -42,7 +38,7 @@ const hasPlayer = (b: Board, query: string): boolean => {
 };
 
 /** `found` is how much is left in the list below. */
-function SearchField({ value, onChange, where, found }: { value: string; onChange: (v: string) => void; where: 'games' | 'favourites'; found: number }) {
+export function SearchField({ value, onChange, where, found }: { value: string; onChange: (v: string) => void; where: 'games' | 'favourites' | 'standings'; found: number }) {
   const t = useT();
   const id = `${where}-search`;
   // Counted once the typing has come to rest: that someone searched and how much was found, never what was typed.
@@ -82,7 +78,7 @@ export function GamesView() {
   const isMobile = useIsMobile();
   const asList = chosen ?? isMobile;
   const setSetting = useStore(s => s.setSetting);
-  const { sections, tours, boards, sectionId, roundN, pickSection, pickRound } = useEvent();
+  const { sections, tours, boards, sectionId, roundN, pickRound } = useEvent();
   const now = useNow(20_000);
   const [query, setQuery] = useState('');
   const [onlyLive, setOnlyLive] = useState(false);
@@ -92,54 +88,14 @@ export function GamesView() {
   const { section, rounds, round } = shown;
 
   const all = boardsOf(round, boards);
+  const finished = all.filter(b => stateOf(b) === 'over' && !isHeldBack(b.id, useStore.getState())).length;
   const list = all.filter(b => (!onlyLive || stateOf(b) === 'live') && (!query.trim() || hasPlayer(b, query)));
-  const phases = [...new Set(sections.map(s => s.phase))];
-  const pick = (next: Section | undefined) => {
-    if (!next || next.id === section.id) return;
-    pickSection(next.id);
-    track('round_select', { section: next.id });
-  };
 
   return (
     <section className="list-view" aria-label={t.navGames}>
       <div className="list-head">
         <div className="list-bar">
-          {section.phase === 'other' ? (
-            sections.length > 1 && (
-              <select className="select" aria-label={t.navGames} value={section.id} onChange={e => pickSection(e.target.value)}>
-                {sections.map(s => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            )
-          ) : (
-            <>
-              <div className="seg" role="group" aria-label={t.navGames}>
-                {phases.map(phase => {
-                  const same = sections.find(s => s.phase === phase && s.women === section.women) ?? sections.find(s => s.phase === phase)!;
-                  return (
-                    <button key={phase} className={phase === section.phase ? 'active' : ''} aria-pressed={phase === section.phase} onClick={() => pick(same)}>
-                      {phaseName(same, t)}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="seg" role="group" aria-label={t.navGames}>
-                {[false, true].map(women => {
-                  const s = sections.find(x => x.phase === section.phase && x.women === women);
-                  return (
-                    s && (
-                      <button key={String(women)} className={women === section.women ? 'active' : ''} aria-pressed={women === section.women} onClick={() => pick(s)}>
-                        {women ? t.sectionWomen : t.sectionOpen}
-                      </button>
-                    )
-                  );
-                })}
-              </div>
-            </>
-          )}
+          <SectionPicker section={section} />
           <SearchField where="games" found={list.length} value={query} onChange={setQuery} />
           <button type="button" className={`chip ${onlyLive ? 'active' : ''}`} aria-pressed={onlyLive} onClick={() => setOnlyLive(v => !v)}>
             {t.onlyLive}
@@ -179,6 +135,11 @@ export function GamesView() {
             !round.finished && round.startsAt && <span className="muted">{t.roundStarts.replace('{when}', whenText(lang, round.startsAt))}</span>
           )}
         </h2>
+        <div className="round-summary">
+          {finished > 0 && <span>{t.finishedBoards.replace('{n}', String(finished))}</span>}
+          <button type="button" className="text-action" onClick={() => showResults(undefined, section.id)}>{t.navStandings}</button>
+          <button type="button" className="text-action" onClick={() => useStore.getState().setView('schedule')}>{t.schedule}</button>
+        </div>
       </div>
       {list.length ? (
         asList ? (
@@ -248,14 +209,18 @@ function PlayerGames({ followed, boards }: { followed: Followed[]; boards: Recor
                 {g.list.map(({ player, seat }) => {
                   const score = scoreNow(player.id, seat, boards);
                   return (
+                    <div key={seat.board.id} className="followed-game">
                     <BoardCard
-                      key={seat.board.id}
                       board={seat.board}
                       focus={player.id}
                       note={roundName(seat.section, seat.round, t)}
                       score={score === undefined ? undefined : t.scoreSoFar.replace('{p}', formatPoints(score))}
                       onOpen={goTo}
                     />
+                    <button type="button" className="text-action history-action"
+                      aria-label={t.playerResults.replace('{name}', displayName(nameOf(player)))}
+                      onClick={() => showResults(player, seat.section.id)}>{t.resultsTitle} <span aria-hidden="true">→</span></button>
+                    </div>
                   );
                 })}
               </div>
@@ -276,10 +241,12 @@ function PlayerRow({ player, seat, note }: { player: Player; seat?: Seat; note?:
       <span className="flag" aria-hidden="true">
         {fedFlag(player.fed)}
       </span>
-      <span className="player-row-name">
+      <button type="button" className="player-row-name result-link"
+        aria-label={t.playerResults.replace('{name}', name)}
+        onClick={() => showResults(player, seat?.section.id ?? currentRounds(useEvent.getState()).find(c => c.section.women === player.women)?.section.id)}>
         {player.title && <span className="title-badge">{player.title}</span>}
         <span className="name">{name}</span>
-      </span>
+      </button>
       {ratingOf(player) > 0 && <span className="rating">{ratingOf(player)}</span>}
       {seat ? (
         <button type="button" className="btn small-btn" onClick={() => goTo(seat.board, player.id)} aria-label={t.openBoardOf.replace('{names}', name)}>

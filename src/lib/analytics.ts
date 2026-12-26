@@ -45,10 +45,10 @@ const int = (min: number, max: number): Rule => ({ int: [min, max] });
 const bool: Rule = { bool: true };
 const hostname: Rule = { hostname: true };
 
-const VIEWS = ['live', 'games', 'turkish', 'favourites'] as const;
+const VIEWS = ['live', 'games', 'turkish', 'favourites', 'standings', 'schedule'] as const;
 type ViewName = (typeof VIEWS)[number];
 /** What each view is called in the page reports. Nothing is ever loaded from these addresses. */
-const VIEW_PATH: Record<ViewName, string> = { live: '', games: 'oyunlar', turkish: 'turk-oyuncular', favourites: 'favoriler' };
+const VIEW_PATH: Record<ViewName, string> = { live: '', games: 'oyunlar', turkish: 'turk-oyuncular', favourites: 'favoriler', standings: 'siralama', schedule: 'program' };
 const SECTIONS = ['rapid', 'blitz', 'final'].flatMap(p => [`${p}-open`, `${p}-women`]);
 const ALERTS = ['winning', 'losing', 'turned', 'collapsed', 'back', 'slipped', 'won', 'lost', 'held', 'missed'];
 
@@ -58,7 +58,7 @@ export const EVENTS: Record<string, Schema> = {
   tab_open: { tab: oneOf('analysis', 'predict', 'similar', 'charts', 'match', 'settings') },
   game_select: { how: oneOf('manual', 'auto', 'quick', 'alert'), game_no: int(1, 40), board: int(1, 250) },
   round_select: { section: oneOf(...SECTIONS), game_no: int(1, 40) },
-  player_search: { where: oneOf('games', 'favourites'), found: int(0, 1000) },
+  player_search: { where: oneOf('games', 'favourites', 'standings'), found: int(0, 1000) },
   favourite_toggle: { on: bool, count: int(0, 16), where: oneOf('list', 'board', 'card') },
   alert_show: { kind: oneOf(...ALERTS) },
   alert_open: { kind: oneOf(...ALERTS) },

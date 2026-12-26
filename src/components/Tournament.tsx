@@ -1,0 +1,303 @@
+import { useEffect, useMemo, useState } from 'react';
+import { EVENT_TOUR_ID, TOUR_ID } from '../config';
+import { showResults, showRound, shownRound, useEvent } from '../eventStore';
+import { useFavourites } from '../favourites';
+import { useNow, useT } from '../hooks';
+import type { Strings } from '../i18n';
+import { roundsOf, stateOf, type EventRound, type Section } from '../lib/event';
+import { displayName, fedFlag, formatPoints } from '../lib/format';
+import { ROSTER, searchPlayers, type Player } from '../lib/players';
+import { istanbulDay, programme, type Slot } from '../lib/programme';
+import { standings, type Entry, type Published } from '../lib/standings';
+import { isHeldBack, useStore } from '../store';
+import { Star } from './BoardCard';
+import { goTo, SearchField } from './EventViews';
+import { roundName, sectionName, SectionPicker } from './SectionPicker';
+
+const istanbul = TOUR_ID === EVENT_TOUR_ID;
+const nameOf = (p: Player) => displayName({ name: p.name, fideId: p.id });
+const trustedId = (p: Player) => /^\d+$/.test(p.id);
+const officialEvent: Record<string, number> = {
+  'rapid-open': 1562607, 'rapid-women': 1562611, 'blitz-open': 1562609, 'blitz-women': 1562612,
+};
+const officialURL = (section: Section, seed?: number) => {
+  const event = istanbul && officialEvent[section.id];
+  return event ? 'https://s2.chess-results.com/tnr' + event + '.aspx?lan=1&' + (seed ? 'art=9&snr=' + seed : 'art=1') : undefined;
+};
+
+const format = (lang: string, opts: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : 'en-GB', { timeZone: 'Europe/Istanbul', ...opts });
+const clock = format('en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const roundLabel = (slot: Slot, t: Strings) => {
+  if (slot.stage === 'playoff') return t.playoffLabel;
+  if (slot.stage === 'semi') return t.semisLabel;
+  if (slot.stage === 'title') return t.titleLabel;
+  return slot.round && slot.section ? roundName(slot.section, slot.round, t) : t.roundNo.replace('{n}', String(slot.n));
+};
+
+function Pairings({ slot, now, at }: { slot?: Slot; now: number; at: number }) {
+  const t = useT();
+  if (!slot) return <span className="slot-blank">—</span>;
+  const { section, round } = slot;
+  const status = round?.finished ? t.finished : round?.ongoing ? t.liveShort : at > now ? t.upcomingGame : t.awaitDraw;
+  const label = roundLabel(slot, t);
+  const content = <><b>{label}</b><span className={round?.ongoing ? 'live-dot' : ''}>{status}</span></>;
+  if (!section || !round) return <div className="pairing">{content}</div>;
+  return (
+    <button className="pairing" type="button" aria-label={[sectionName(section, t), label, status, t.viewGames].join(', ')}
+      onClick={() => showRound(section, round)}>{content}<i aria-hidden="true">›</i></button>
+  );
+}
+
+export function ScheduleView() {
+  const t = useT();
+  const lang = useStore(s => s.settings.lang);
+  const { sections, tours, failed } = useEvent();
+  const now = useNow(15_000);
+  const [choice, choose] = useState('');
+  const rows = useMemo(() => programme(sections, tours, istanbul), [sections, tours]);
+  const days = [...new Set(rows.map(r => istanbulDay(r.at)))];
+  const date = choice || days.find(d => d >= istanbulDay(now)) || days.at(-1);
+  const stamp = format(lang, { day: 'numeric', month: 'short' });
+  const dayName = format(lang, { weekday: 'short' });
+  const today = rows.filter(r => istanbulDay(r.at) === date);
+  const phases = { rapid: t.phaseRapid, blitz: t.phaseBlitz, final: t.knockout, other: t.rounds };
+  return (
+    <section className="list-view tour-view" aria-label={t.schedule}>
+      <div className="tour-line">
+        <h2 className="list-title">{t.schedule} <span>{t.localTime}</span></h2>
+        {istanbul && <a className="tour-source" href="https://worldrapidandblitz.fide.com/schedule" target="_blank" rel="noreferrer">{t.programLink} ↗</a>}
+      </div>
+      <div className="date-row" role="group" aria-label={t.datePick}>
+        {days.map(d => <button type="button" key={d} aria-pressed={date === d} onClick={() => choose(d)}>
+          <b>{stamp.format(Date.parse(d))}</b><span>{dayName.format(Date.parse(d))}</span>
+        </button>)}
+      </div>
+      {!today.length && <p className="empty">{failed ? t.loadError : t.loading}</p>}
+      {[...new Set(today.map(r => r.phase))].map(phase => (
+        <div className="tour-table programme" key={phase}>
+          <div className="schedule-row tour-label"><span>{phases[phase]}</span><span>{t.sectionOpen}</span><span>{t.sectionWomen}</span></div>
+          {today.filter(r => r.phase === phase).map((r, i) => (
+            <div key={r.at + '-' + i} className={'schedule-row' + (r.open?.round?.ongoing || r.women?.round?.ongoing ? ' now' : '')}>
+              <time dateTime={new Date(r.at).toISOString()}>{clock.format(r.at)}</time>
+              <Pairings slot={r.open} now={now} at={r.at} />
+              <Pairings slot={r.women} now={now} at={r.at} />
+            </div>
+          ))}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// No names, preferences or search text leave the browser. Only the public competition key is sent.
+const cache = new Map<string, { updated: number; table: Published }>();
+function usePublished(sectionId: string) {
+  const [update, refresh] = useState(0);
+  useEffect(() => {
+    if (!istanbul || !officialEvent[sectionId]) return;
+    const controller = new AbortController();
+    let busy = false;
+    const read = async () => {
+      if (document.visibilityState === 'hidden' || busy || Date.now() - (cache.get(sectionId)?.updated ?? 0) < 90_000) return;
+      busy = true;
+      try {
+        const r = await fetch(import.meta.env.BASE_URL + 'api/standings?section=' + sectionId, { signal: controller.signal, credentials: 'omit' });
+        if (!r.ok) return;
+        const data = await r.json() as { table?: Published | null };
+        if (controller.signal.aborted || !data.table?.rows?.length || data.table.round < (cache.get(sectionId)?.table.round ?? 0)) return;
+        cache.set(sectionId, { table: data.table, updated: Date.now() });
+        refresh(n => n + 1);
+      } catch {
+        // Keep the previous published round and the independent live table if the source is briefly unavailable.
+      } finally {
+        busy = false;
+      }
+    };
+    void read();
+    const timer = window.setInterval(read, 120_000);
+    document.addEventListener('visibilitychange', read);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', read);
+    };
+  }, [sectionId]);
+  return useMemo(() => cache.get(sectionId)?.table, [sectionId, update]);
+}
+
+function RecordView({ entry, section, rounds, shield, waiting, published }: {
+  entry: Entry; section: Section; rounds: EventRound[]; shield: boolean; waiting: number; published?: Published;
+}) {
+  const t = useT();
+  const lang = useStore(s => s.settings.lang);
+  const day = format(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const player = entry.player;
+  const boards = useEvent(s => s.boards);
+  const games = entry.games;
+  const link = entry.seed && officialURL(section, entry.seed);
+  const counts = [1, 0.5, 0].map(p => games.filter(g => g.points === p).length);
+  return (
+    <>
+      <div className="tour-line">
+        <button type="button" className="text-action" onClick={() => showResults()}>← {t.backStandings}</button>
+        {link && <a className="tour-source" href={link} target="_blank" rel="noreferrer">{t.playerSheet} ↗</a>}
+      </div>
+      <div className="record-title">
+        <div>
+          <h2 className="list-title">{fedFlag(player.fed)} {nameOf(player)}{trustedId(player) && <Star player={player} where="list" />}</h2>
+          <p>{[sectionName(section, t), player.fed, entry.rating].filter(Boolean).join(' · ')}</p>
+        </div>
+        {!shield && published && entry.seed && <div className="official-total">
+          <b>#{entry.rank} · {formatPoints(entry.points)} {t.pointsCol.toLowerCase()}</b>
+          <span>{t.officialAfter.replace('{n}', String(published.round))}</span>
+        </div>}
+      </div>
+      {!shield && <div className="record-stats" aria-label={t.broadcastTotals}>
+        {[t.winLabel, t.drawLabel, t.lossLabel].map((word, i) => <span key={word}><b>{counts[i]}</b> {word}</span>)}
+      </div>}
+      <div className="tour-line">
+        <h3>{t.resultsTitle}</h3>
+        <span className="muted small">{t.localTime}</span>
+      </div>
+      {waiting > 0 && <p className="tour-help" role="status">{t.readRounds}</p>}
+      <div className="tour-table">
+        <div className="record-row tour-label"><span>{t.rounds}</span><span>{t.versus}</span><span>{t.roundResult}</span></div>
+        {rounds.map(round => {
+          const g = games.find(x => x.round.n === round.n);
+          const ready = round.parts.every(p => boards[p.roundId]);
+          const first = <span className="record-when"><b>{roundName(section, round, t)}</b>{round.startsAt && <small>{day.format(round.startsAt)}</small>}</span>;
+          if (!g) return (
+            <div key={round.n} className="record-row idle">
+              {first}<span>{!ready && (round.finished || round.ongoing) ? t.loading : round.finished || round.ongoing ? t.unreported : t.awaitDraw}</span>
+            </div>
+          );
+          const { board, side, points } = g;
+          const opponent = side === 'white' ? board.black : board.white;
+          const held = isHeldBack(board.id, useStore.getState());
+          const result = held ? t.heldBack : points === 1 ? t.winGame : points === 0 ? t.lostGame : points === 0.5 ? t.drawnGame
+            : stateOf(board) === 'live' ? t.liveShort : t.notBegun;
+          return (
+            <button className="record-row" key={round.n} onClick={() => goTo(board, trustedId(player) ? player.id : undefined)}
+              aria-label={[roundName(section, round, t), side === 'white' ? t.white : t.black, displayName(opponent), result, t.viewGames].join(', ')}>
+              {first}
+              <span className="opponent"><b>{displayName(opponent)}</b><small><i className={'dot ' + side} />{side === 'white' ? t.white : t.black} · {t.boardNo.replace('{n}', String(board.no))}</small></span>
+              <span className={'game-outcome ' + (points === 1 ? 'won' : !held && stateOf(board) === 'live' ? 'live-dot' : '')}>{result} <i aria-hidden="true">›</i></span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+export function StandingsView() {
+  const t = useT();
+  const { sections, tours, sectionId, failed } = useEvent();
+  const now = useNow(20_000);
+  const shown = shownRound({ sections, tours, sectionId }, now);
+  if (!shown) return <section className="list-view"><p className="empty">{failed ? t.loadError : t.loading}</p></section>;
+  return <Competition key={shown.section.id} section={shown.section} />;
+}
+
+function Competition({ section }: { section: Section }) {
+  const t = useT();
+  const { boards, extra, tours, resultPlayer } = useEvent();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | 'tur' | 'stars'>('all');
+  const [officialOnly, setOfficialOnly] = useState(true);
+  const starred = useFavourites(s => s.players);
+  const full = useFavourites(s => s.full);
+  const shield = useStore(s => s.settings.spoilerShield);
+  const paused = useStore(s => s.paused ? s.gameId : undefined);
+  const published = usePublished(section.id);
+  const rounds = useMemo(() => roundsOf(section, tours), [section, tours]);
+  const players = useMemo(() => [...(istanbul ? ROSTER : []), ...Object.values(extra)], [extra]);
+  const list = useMemo(() => standings(section, rounds, boards, players, published, officialOnly || !!resultPlayer,
+    id => shield || id === paused || isHeldBack(id, useStore.getState())),
+  [section, rounds, boards, players, published, officialOnly, resultPlayer, shield, paused]);
+  const hide = shield || list.shield;
+  const selected = resultPlayer && (list.all.get(resultPlayer.id) ?? list.entries.find(e => e.player.name === resultPlayer.name && e.player.fed === resultPlayer.fed));
+  const link = officialURL(section);
+  const filtered = list.entries.filter(e => filter === 'all' || (filter === 'tur' ? e.player.fed === 'TUR' : starred.some(p => p.id === e.player.id)));
+  const found = new Set(searchPlayers(query, filtered.map(e => e.player)));
+  const visible = filtered.filter(e => found.has(e.player));
+  const filters = [['all', t.filterAll], ['tur', t.countryFilter], ['stars', t.followedResults]] as const;
+  const ranking = list.ranked && !hide;
+  const status = hide ? t.rankingHidden : list.waiting ? t.readRounds :
+    list.official ? t.standingsInfo : ranking ? t.provisional : !list.played.length ? t.startList : t.broadcastTotals;
+  const displayRound = published && t.officialAfter.replace('{n}', String(published.round));
+  const selectedRound = list.played.at(-1);
+  const tableTitle = list.official && !hide ? displayRound : selectedRound && roundName(section, selectedRound, t);
+
+  return (
+    <section className="list-view tour-view" aria-label={t.navStandings}>
+      {resultPlayer ? (
+        <RecordView section={section} rounds={rounds} shield={hide} published={published} waiting={list.waiting}
+          entry={selected ?? { player: resultPlayer, games: [], win: 0, draw: 0, loss: 0, points: 0, active: false }} />
+      ) : (
+        <>
+          <div className="tour-line">
+            <h2 className="list-title">{sectionName(section, t)} {tableTitle && <span>{tableTitle}</span>}</h2>
+            {link && <a className="tour-source" href={link} target="_blank" rel="noreferrer">{t.rankingSource} ↗</a>}
+          </div>
+          <div className="list-bar">
+            <SectionPicker section={section} />
+            <button type="button" className="text-action" onClick={() => useStore.getState().setView('schedule')}>{t.schedule} →</button>
+          </div>
+          {published && !hide && <div className="rank-switch" role="group" aria-label={t.navStandings}>
+            <button type="button" aria-pressed={officialOnly} onClick={() => setOfficialOnly(true)}>{t.officialRank}</button>
+            <button type="button" aria-pressed={!officialOnly} onClick={() => setOfficialOnly(false)}>{t.liveScore}</button>
+          </div>}
+          <div className="list-bar">
+            <SearchField where="standings" value={query} onChange={setQuery} found={visible.length} />
+            <div className="seg" role="group" aria-label={t.playerCol}>
+              {filters.map(([key, label]) =>
+                <button type="button" key={key} className={filter === key ? 'active' : ''} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}
+            </div>
+          </div>
+          <div className="tour-line">
+            <p className="tour-help" role="status">{status}</p>
+            <span className="count">{visible.length} / {list.entries.length}</span>
+          </div>
+          {full && <p className="tour-help" role="status">{t.favouritesFull.replace('{max}', String(MAX_FAVOURITES))}</p>}
+          {!visible.length ? <p className="empty">{list.waiting ? t.readRounds : filter === 'stars' ? t.noFavHere : query ? t.noPlayerFound : t.noGamesYet}</p> :
+            <div className="tour-table ranking">
+              <div className="rank-grid tour-label">
+                <span>#</span><span>{t.playerCol}</span><span className="rank-rating">Elo</span>
+                <abbr title={[t.winLabel, t.drawLabel, t.lossLabel].join(' / ')}>{t.wdl}</abbr>
+                <span>{t.pointsCol}</span>
+              </div>
+              {visible.map(e => {
+                const name = nameOf(e.player);
+                const played = e.win + e.draw + e.loss;
+                const record = !hide && !list.waiting && (!list.official || played > 0);
+                return (
+                  <div key={e.player.id} className="rank-line">
+                    <button type="button" className="rank-grid" onClick={() => showResults(e.player)}
+                      title={t.playerResults.replace('{name}', name)}>
+                      <span className="rank-no">{ranking ? e.rank : '–'}</span>
+                      <span className="rank-who">
+                        <span className="rank-flag" aria-hidden="true">{fedFlag(e.player.fed)}</span>
+                        <span><b>{name}</b><small>
+                          {[e.player.title, e.player.fed].filter(Boolean).join(' ')}
+                          {e.rating && <span className="mini-elo"> · {e.rating}</span>}
+                          {e.active && !hide && <span className="live-dot">{t.liveShort}</span>}
+                        </small></span>
+                      </span>
+                      <span className="rank-rating">{e.rating || '–'}</span>
+                      <span className="record-numbers" aria-label={record ? [e.win + ' ' + t.winLabel, e.draw + ' ' + t.drawLabel, e.loss + ' ' + t.lossLabel].join(', ') : undefined}>
+                        {record ? [e.win, e.draw, e.loss].join('–') : '–'}
+                      </span>
+                      <strong>{ranking ? formatPoints(e.points) : '–'}</strong>
+                    </button>
+                    {trustedId(e.player) && <Star player={e.player} where="list" />}
+                  </div>
+                );
+              })}
+            </div>}
+        </>
+      )}
+    </section>
+  );
+}

@@ -6,6 +6,7 @@ import { Board } from './components/Board';
 import { CatchUpBar } from './components/CatchUpBar';
 import { EngineCard, EvalStrip, WinChance } from './components/EnginePanel';
 import { FavouritesView, GamesView, NoBoardYet, OpenGame, QuickBar, TurkishView } from './components/EventViews';
+import { ScheduleView, StandingsView } from './components/Tournament';
 import { Header, ViewNav } from './components/Header';
 import { startEvent, useEvent } from './eventStore';
 import { stateOf } from './lib/event';
@@ -113,7 +114,9 @@ export default function App() {
   }, [init]);
   // After a click in the video, a press on the board or anywhere else on the page brings the arrow keys back.
   useKeyboardBackFromFrames();
-  useScrollPerView(view);
+  const pageKey = useEvent(s => view === 'standings' ? 'standings/' + (s.sectionId ?? '') + '/' + (s.resultPlayer?.id ?? '') :
+    view === 'games' ? 'games/' + (s.sectionId ?? '') + '/' + (s.roundN ?? '') : view);
+  useScrollPerView(pageKey);
 
   // The board is as large as the height allows, so a wide window leaves room on both sides of it. The rail is laid
   // over that room and takes nothing from the board; where there is none, the two buttons stay under the board.
@@ -477,7 +480,11 @@ export default function App() {
   );
 
   // A list takes the place of the board and of the column beside it. The broadcast stays where it is, and goes on.
-  const listView = view === 'games' ? <GamesView /> : view === 'turkish' ? <TurkishView /> : view === 'favourites' ? <FavouritesView /> : null;
+  const listView = view === 'games' ? <GamesView />
+    : view === 'standings' ? <StandingsView />
+    : view === 'schedule' ? <ScheduleView />
+    : view === 'turkish' ? <TurkishView />
+    : view === 'favourites' ? <FavouritesView /> : null;
 
   // The left column is there on a wide window unless the viewer has closed it; closed, its parts are in the tabs.
   // Before the first pairings of an event there is no game, and nothing to say beside it.

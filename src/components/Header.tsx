@@ -1,3 +1,4 @@
+import { showResults } from '../eventStore';
 import { IS_MATCH } from '../config';
 import { useFavourites } from '../favourites';
 import { useNow, useT } from '../hooks';
@@ -6,15 +7,17 @@ import { useStore, type View } from '../store';
 import { useFirstStart } from './EventViews';
 import { GamesDrawer, MatchStrip } from './GamesMenu';
 
-/** Outlines of the four views, for the bar at the bottom of a phone. */
+/** Outlines of the event views, for the bar at the bottom of a phone. */
 const ICONS: Record<View, React.ReactNode> = {
   live: <path d="M4 4h16v16H4zM12 4v16M4 12h16" />,
   games: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />,
+  standings: <path d="M4 19h16M5 16V9h4v7m1 0V4h4v12m1 0v-5h4v5" />,
+  schedule: <path d="M4 6h16v14H4zM8 4v4m8-4v4M4 10h16M8 14h2m4 0h2M8 17h2" />,
   turkish: <path d="M6 21V4M6 5h12l-3 4 3 4H6" />,
   favourites: <path d="M12 3.600l2.600 5.300 5.800.800-4.200 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800L3.600 9.700l5.800-.800z" />,
 };
 
-/** The four views of an event. The broadcast goes on whichever is open. */
+/** The views of an event. The broadcast goes on whichever is open. */
 export function ViewNav({ bottom = false }: { bottom?: boolean }) {
   const t = useT();
   const view = useStore(s => s.view);
@@ -25,17 +28,20 @@ export function ViewNav({ bottom = false }: { bottom?: boolean }) {
     ['games', t.navGames],
     ['turkish', bottom ? t.navTurkishShort : t.navTurkish],
     ['favourites', t.navFavourites],
+    ['standings', t.navStandings],
+    ['schedule', t.schedule],
   ];
   return (
     <nav className={bottom ? 'bottomnav' : 'viewnav'} aria-label={t.views}>
       {items.map(([id, label]) => (
-        <button key={id} type="button" className={view === id ? 'active' : ''} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}>
+        <button key={id} aria-label={label} type="button" className={view === id ? 'active' : ''} aria-current={view === id ? 'page' : undefined} onClick={() => id === 'standings' && view === id ? showResults() : setView(id)}>
           {bottom && (
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true" focusable="false">
               {ICONS[id]}
             </svg>
           )}
-          <span>{label}</span>
+          <span className="nav-long">{label}</span>
+          {bottom && <span className="nav-short">{id === 'standings' ? t.shortRank : id === 'schedule' ? t.shortDay : id === 'favourites' ? t.shortStar : label}</span>}
           {id === 'favourites' && stars > 0 && <i className="nav-count">{stars}</i>}
         </button>
       ))}

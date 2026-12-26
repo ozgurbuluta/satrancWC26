@@ -151,7 +151,7 @@ export interface Preview {
 }
 
 /** The views of the page. The broadcast is beside all of them. */
-export type View = 'live' | 'games' | 'turkish' | 'favourites';
+export type View = 'live' | 'games' | 'turkish' | 'favourites' | 'standings' | 'schedule';
 
 interface State {
   tour?: TournamentInfo['tour'];

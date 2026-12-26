@@ -6,6 +6,7 @@ import 'chessground/assets/chessground.cburnett.css';
 import '@fontsource-variable/fraunces/wght.css';
 import './styles.css';
 import './event.css';
+import './tournament.css';
 import App from './App';
 import { initAnalytics } from './lib/analytics';
 import { declareCanonical } from './lib/embed';

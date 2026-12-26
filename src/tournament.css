@@ -1,0 +1,179 @@
+/* The board and the stream keep their places. Standings and the timetable share the games column. */
+.nav-short { display: none; }
+.event .top .viewnav button { padding-inline: clamp(8px, 0.9vw, 14px); }
+@media (min-width: 901px) and (max-width: 1100px) {
+  .event .brand > div { display: none; }
+  .event .top .viewnav button { font-size: 13px; padding-inline: 9px; }
+}
+@media (max-width: 419px) {
+  .bottomnav .nav-long { display: none; }
+  .bottomnav .nav-short { display: block; font-size: 11px; }
+  .bottomnav button { padding-inline: 0; }
+  .bottomnav .nav-count { left: calc(50% + 5px); }
+}
+
+.tour-view { container-type: inline-size; font-variant-numeric: tabular-nums; }
+.tour-line, .round-summary, .record-title, .record-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.tour-line, .record-title { justify-content: space-between; }
+.tour-line h3 { margin: 0; font-size: 16px; }
+.tour-help, .round-summary, .record-title p, .official-total span {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.tour-help { flex: 1; }
+.tour-source, .text-action, .result-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--accent-strong);
+  font-weight: 600;
+  font-size: 13px;
+  gap: 6px;
+  text-align: left;
+}
+.tour-source, .text-action { text-decoration: none; }
+.tour-source:hover, .text-action:hover, .result-link:hover .name { text-decoration: underline; }
+.round-summary { margin-block: -8px; }
+.followed-game { min-width: 0; }
+.followed-game .history-action { width: 100%; justify-content: center; }
+.rank-switch { display: flex; gap: 20px; border-bottom: 1px solid var(--line-strong); }
+.rank-switch button {
+  min-height: 42px;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.rank-switch button[aria-pressed=true] { color: var(--accent-strong); border-color: var(--accent); }
+.tour-table {
+  background: var(--panel);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  overflow: clip;
+  font-size: 14px;
+}
+.tour-table > * + * { border-top: 1px solid var(--line); }
+.tour-table .tour-label {
+  background: var(--panel-2);
+  color: var(--muted);
+  font-weight: 650;
+  min-height: 36px;
+  font-size: 12px;
+  text-align: left;
+}
+.tour-table button:focus-visible { outline-offset: -3px; }
+.tour-label abbr { text-decoration: none; }
+.rank-line { display: flex; align-items: center; }
+.rank-line > button.rank-grid { flex: 1; text-align: left; min-width: 0; }
+.rank-line .star { flex: none; margin: 0; width: 42px; height: 44px; }
+.rank-line:not(:has(.star)), .rank-grid.tour-label { padding-right: 42px; }
+.rank-grid {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 44px minmax(0, 1fr) 64px 90px 58px;
+  min-height: 55px;
+  padding-left: 8px;
+}
+.rank-grid > :not(:nth-child(2)) { text-align: center; }
+.rank-line:hover, button.record-row:hover, button.pairing:hover { background: var(--panel-2); }
+.rank-no, .record-numbers, .rank-rating { color: var(--muted); font-size: 13px; }
+.rank-who { min-width: 0; display: flex; align-items: center; gap: 9px; }
+.rank-flag { font-size: 19px; }
+.rank-who > span:last-child, .record-when, .opponent {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.rank-who b, .opponent b, .record-when b { font-weight: 600; overflow-wrap: anywhere; }
+.rank-who small, .record-row small, .pairing span { color: var(--muted); font-size: 12px; }
+.rank-who small, .record-row small { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.rank-who small .live-dot { margin-left: 4px; }
+.rank-grid strong { font-size: 17px; color: var(--accent-strong); }
+.mini-elo { display: none; }
+.official-total { display: flex; flex-direction: column; gap: 4px; }
+.official-total b { color: var(--accent-strong); font-size: 18px; }
+.record-title h2 { align-items: center; }
+.record-stats { color: var(--muted); font-size: 13px; }
+.record-stats b { font-size: 17px; color: var(--text); }
+.record-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) minmax(100px, auto);
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  min-height: 62px;
+  padding: 8px 16px;
+}
+.record-row.idle { color: var(--muted); }
+.record-row.idle > :last-child { grid-column: 2 / -1; font-size: 13px; }
+.record-row > :nth-child(3) { text-align: right; }
+.game-outcome { display: flex; align-items: center; justify-content: end; font-weight: 600; gap: 10px; font-size: 13px; }
+.game-outcome.won { color: var(--ok-text); }
+.game-outcome i, .pairing i { font-style: normal; color: var(--accent); font-size: 19px; line-height: 1; }
+.tour-table .live-dot { color: var(--danger-strong); font-weight: 600; }
+.date-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.date-row button {
+  display: grid;
+  gap: 3px;
+  padding-block: 8px;
+  flex: 1 1 50px;
+  min-width: 0;
+  background: var(--panel);
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+.date-row button > span { font-size: 12px; color: var(--muted); }
+.date-row button:hover { border-color: var(--accent); }
+.date-row button[aria-pressed=true] { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
+.date-row button[aria-pressed=true] span { color: inherit; }
+.schedule-row { display: grid; grid-template-columns: 18% minmax(0,1fr) minmax(0,1fr); align-items: stretch; }
+.schedule-row.now { background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+.schedule-row time, .schedule-row.tour-label span, .slot-blank { display: flex; align-items: center; padding-left: 16px; }
+.schedule-row time { font-weight: 650; font-size: 15px; }
+.slot-blank { color: var(--muted); }
+.pairing {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 3px;
+  min-height: 60px;
+  padding: 9px 20px 9px 16px;
+  text-align: left;
+}
+.pairing i { position: absolute; right: 10px; top: calc(50% - 10px); }
+button.pairing b { color: var(--accent-strong); }
+@container (max-width: 585px) {
+  .rank-rating, .rank-flag { display: none; }
+  .mini-elo { display: inline; }
+  .rank-grid { grid-template-columns: 34px minmax(0, 1fr) 62px 43px; padding-left: 0; }
+  .rank-grid > :nth-child(2) { padding-left: 4px; }
+  .rank-grid strong { font-size: 15px; }
+  .rank-line .star { width: 40px; }
+  .rank-line:not(:has(.star)), .rank-grid.tour-label { padding-right: 40px; }
+  .rank-who, .opponent, .pairing { font-size: 13px; }
+  .record-numbers, .rank-no, .tour-table .tour-label, .rank-who small, .record-row small, .pairing span { font-size: 11.5px; }
+  .record-row { grid-template-columns: 76px minmax(0, 1fr) 81px; gap: 6px; padding-inline: 8px; }
+  .record-when, .game-outcome, .record-stats { font-size: 12px; }
+  .game-outcome { gap: 4px; }
+  .record-stats { gap: 12px; }
+  .record-stats b { font-size: 14px; }
+  .date-row button, .schedule-row time { font-size: 12.5px; }
+  .schedule-row { grid-template-columns: 64px minmax(0,1fr) minmax(0,1fr); }
+  .schedule-row.tour-label span, .schedule-row time, .slot-blank, .pairing { padding-left: 7px; }
+  .pairing { padding-right: 14px; }
+  .pairing i { right: 4px; }
+  .tour-view .seg button { font-size: 12px; padding-inline: 8px; }
+}
