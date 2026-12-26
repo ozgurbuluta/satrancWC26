@@ -88,7 +88,7 @@ export function GamesView() {
   const { section, rounds, round } = shown;
 
   const all = boardsOf(round, boards);
-  const finished = all.filter(b => stateOf(b) === 'over' && !isHeldBack(b.id, useStore.getState())).length;
+  const finished = all.some(b => isHeldBack(b.id, useStore.getState())) ? 0 : all.filter(b => stateOf(b) === 'over').length;
   const list = all.filter(b => (!onlyLive || stateOf(b) === 'live') && (!query.trim() || hasPlayer(b, query)));
 
   return (

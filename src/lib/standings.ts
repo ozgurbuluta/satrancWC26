@@ -88,7 +88,8 @@ export function standings(
   if (published) {
     for (const row of published.rows) {
       const who = names.get(keyOf(row.name, row.fed));
-      const p = who ?? { id: 'seed:' + row.seed, name: row.name, fed: row.fed, women: section.women };
+      const p = who ?? all.get('name:' + keyOf(row.name, row.fed))?.player ??
+        { id: 'seed:' + row.seed, name: row.name, fed: row.fed, women: section.women };
       const item = get(p, row.rating);
       item.seed = row.seed;
       item.points = row.points;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { EVENT_TOUR_ID, TOUR_ID } from '../config';
 import { showResults, showRound, shownRound, useEvent } from '../eventStore';
-import { useFavourites } from '../favourites';
+import { MAX_FAVOURITES, useFavourites } from '../favourites';
 import { useNow, useT } from '../hooks';
 import type { Strings } from '../i18n';
 import { roundsOf, stateOf, type EventRound, type Section } from '../lib/event';
@@ -93,7 +93,7 @@ export function ScheduleView() {
 // No names, preferences or search text leave the browser. Only the public competition key is sent.
 const cache = new Map<string, { updated: number; table: Published }>();
 function usePublished(sectionId: string) {
-  const [update, refresh] = useState(0);
+  const [, refresh] = useState(0);
   useEffect(() => {
     if (!istanbul || !officialEvent[sectionId]) return;
     const controller = new AbortController();
@@ -123,7 +123,7 @@ function usePublished(sectionId: string) {
       document.removeEventListener('visibilitychange', read);
     };
   }, [sectionId]);
-  return useMemo(() => cache.get(sectionId)?.table, [sectionId, update]);
+  return cache.get(sectionId)?.table;
 }
 
 function RecordView({ entry, section, rounds, shield, waiting, published }: {
@@ -271,7 +271,7 @@ function Competition({ section }: { section: Section }) {
               {visible.map(e => {
                 const name = nameOf(e.player);
                 const played = e.win + e.draw + e.loss;
-                const record = !hide && !list.waiting && (!list.official || played > 0);
+                const record = !hide && !list.waiting && (!list.official || played === published?.round);
                 return (
                   <div key={e.player.id} className="rank-line">
                     <button type="button" className="rank-grid" onClick={() => showResults(e.player)}
