@@ -12,10 +12,6 @@
 
 /* The one dark surface of the page: the name, the views and what is live, apart from everything that changes below. */
 .event .top {
-  --ink: #101c27;
-  --ink-2: #1f2f3d;
-  --on-ink: #f2f6f9;
-  --on-ink-quiet: #aebdca;
   background: var(--ink);
   border-bottom-color: var(--ink);
   color: var(--on-ink);
@@ -36,7 +32,7 @@
 }
 
 .event .logo-tile {
-  fill: var(--on-ink);
+  fill: var(--mint);
 }
 
 .event .logo-piece {
@@ -65,8 +61,8 @@
 }
 
 .event .top .viewnav button.active {
-  background: var(--ink-2);
-  color: var(--on-ink);
+  background: var(--mint);
+  color: var(--ink);
 }
 
 .event .top .nav-count {
@@ -474,7 +470,7 @@
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-/* The whole card is the button. The stars lie above it. */
+/* Names and stars sit above the button for opening the game. */
 .card-open {
   position: absolute;
   inset: 0;
@@ -525,11 +521,6 @@
 
 .card-meta > :last-child:not(:first-child) {
   margin-left: auto;
-}
-
-.card-score {
-  font-weight: 700;
-  color: var(--text);
 }
 
 .on-board {
@@ -1169,7 +1160,7 @@
   justify-content: center;
   gap: 14px;
   padding: 20px;
-  background: #101c27;
+  background: var(--ink);
   color: #f2f6f9;
   text-align: center;
 }

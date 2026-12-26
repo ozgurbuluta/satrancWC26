@@ -1,30 +1,30 @@
 :root {
-  /* Cool, light workspace. Text and controls are checked for contrast against these surfaces. */
-  --bg: #edf1f5;
-  --panel: #ffffff;
-  --panel-2: #f1f5f8;
-  --panel-3: #e2e9ef;
-  --line: #d9e1e8;
-  --line-strong: #aebbc7;
-  --text: #14202b;
-  --muted: #51606e;
-  --accent: #0f6b78;
-  --accent-strong: #0b5360;
+  /* Light neutral surfaces, dark pine controls and an ivory board. Text and controls are checked for contrast against these surfaces. */
+  --bg: oklch(95.70% 0.0068 145.5);
+  --panel: oklch(99.62% 0.0039 106.5);
+  --panel-2: oklch(96.65% 0.0073 132.4);
+  --panel-3: oklch(92.15% 0.0142 155.6);
+  --line: oklch(89.41% 0.0143 155.6);
+  --line-strong: oklch(73.81% 0.0229 162.8);
+  --text: oklch(26.97% 0.0287 184.5);
+  --muted: oklch(46.91% 0.0283 176.5);
+  --accent: oklch(45.71% 0.0835 171.1);
+  --accent-strong: oklch(37.95% 0.0695 174.9);
   --on-accent: #ffffff;
-  --danger: #c62f2f;
-  --danger-strong: #a52525;
+  --danger: oklch(53.54% 0.1705 23.5);
+  --danger-strong: oklch(47.78% 0.1598 22.5);
   --on-danger: #ffffff;
-  --amber: #a96a0c;
+  --amber: oklch(51.93% 0.1099 68.8);
   /* The two sides of the board, wherever a colour stands for White or Black. */
   --white-piece: #ffffff;
-  --black-piece: #1a2733;
-  --on-white: #14202b;
-  --on-black: #f2f6f9;
-  --piece-edge: #aebbc7;
-  --draw: #94a2af;
+  --black-piece: oklch(29.19% 0.0317 185.7);
+  --on-white: oklch(26.97% 0.0287 184.5);
+  --on-black: oklch(98.42% 0.0058 153.8);
+  --piece-edge: oklch(70.97% 0.0216 169.1);
+  --draw: oklch(69.20% 0.0283 172.5);
   /* The two players, the same from game to game whatever colour they have. */
-  --player-a: #1a2733;
-  --player-b: #5a86b0;
+  --player-a: oklch(29.19% 0.0317 185.7);
+  --player-b: oklch(57.69% 0.0865 172.5);
   /* Soft status tones: a tinted surface with text that reads on it. */
   --amber-bg: #fbf0d6;
   --amber-bg-strong: #f5e2b4;
@@ -32,9 +32,9 @@
   --amber-text: #74490a;
   --amber-solid: #c98a1e;
   --on-amber: #2b1f05;
-  --ok-bg: #ddf0ea;
-  --ok-line: #a9d6c8;
-  --ok-text: #0e5e49;
+  --ok-bg: oklch(92.82% 0.0299 164.3);
+  --ok-line: oklch(82.99% 0.0583 168.0);
+  --ok-text: oklch(41.45% 0.0783 170.0);
   --bad-bg: #fae0de;
   --bad-text: #a02424;
   --warn-bg: #fce6d4;
@@ -45,16 +45,21 @@
   --violet-bg: #e8e6f8;
   --violet-text: #483ba0;
   --info-bg: #dce9f5;
-  --ghost: rgba(20, 40, 60, 0.06);
-  --ghost-strong: rgba(20, 40, 60, 0.12);
+  --ghost: rgba(20, 47, 35, 0.06);
+  --ghost-strong: rgba(20, 47, 35, 0.12);
   --overlay: rgba(255, 255, 255, 0.95);
-  --tip-bg: #14202b;
-  --tip-text: #f2f6f9;
-  --shadow: 0 1px 2px rgba(20, 40, 60, 0.05), 0 4px 14px rgba(20, 40, 60, 0.05);
-  --star: #c47f0a;
-  --last-move: rgba(244, 196, 48, 0.5);
-  --light-sq: #e1e8ee;
-  --dark-sq: #86a1b7;
+  --tip-bg: oklch(27.74% 0.0362 186.5);
+  --tip-text: oklch(98.05% 0.0066 160.1);
+  --shadow: 0 1px 2px rgba(20, 47, 35, 0.05), 0 4px 12px rgba(20, 47, 35, 0.035);
+  --star: oklch(60.98% 0.1284 71.6);
+  --last-move: oklch(87% 0.163 91 / 68%);
+  --mint: oklch(86.97% 0.0733 164.8);
+  --ink: oklch(26.69% 0.0335 185.8);
+  --ink-2: oklch(35.90% 0.0410 178.6);
+  --on-ink: oklch(98.00% 0.0084 145.5);
+  --on-ink-quiet: oklch(83.86% 0.0224 167.4);
+  --light-sq: oklch(94.89% 0.0279 100.3);
+  --dark-sq: oklch(55.94% 0.0605 168.8);
   --radius: 12px;
   --header-h: 60px;
   color-scheme: light;
@@ -365,7 +370,7 @@ cg-board square.check {
   font-family: inherit;
   font-size: clamp(9px, 2.4cqw, 13px);
   font-weight: 700;
-  opacity: 0.95;
+  opacity: 1;
   text-transform: none;
 }
 
@@ -395,19 +400,19 @@ cg-board square.check {
   padding-right: 0.8cqw;
 }
 
-/* Labels take the colour of the opposite square. Ranks sit on the left edge. */
+/* Clear labels on both square colours. Ranks sit on the left edge. */
 .orientation-white .ranks :nth-child(even),
 .orientation-white .files :nth-child(even),
 .orientation-black .ranks :nth-child(odd),
 .orientation-black .files :nth-child(odd) {
-  color: var(--dark-sq);
+  color: var(--accent-strong);
 }
 
 .orientation-white .ranks :nth-child(odd),
 .orientation-white .files :nth-child(odd),
 .orientation-black .ranks :nth-child(even),
 .orientation-black .files :nth-child(even) {
-  color: var(--light-sq);
+  color: var(--white-piece);
 }
 
 .board-skeleton {
@@ -596,7 +601,8 @@ cg-board square.check {
 }
 
 .outcome-loss {
-  background: var(--danger);
+  color: var(--bad-text);
+  background: var(--bad-bg);
 }
 
 .clock {
@@ -2183,7 +2189,7 @@ button.move:hover {
 }
 
 .chart .band {
-  fill: rgba(20, 40, 60, 0.09);
+  fill: rgba(20, 47, 35, 0.09);
 }
 
 .tip {
@@ -3867,7 +3873,7 @@ body {
   height: 20px;
   border-radius: 50%;
   background: var(--white-piece);
-  box-shadow: 0 1px 2px rgba(20, 40, 60, 0.35);
+  box-shadow: 0 1px 2px rgba(20, 47, 35, 0.35);
   transition: transform 0.15s ease;
 }
 
@@ -4001,7 +4007,7 @@ body {
 }
 
 .time-chart .band {
-  fill: rgba(20, 40, 60, 0.1);
+  fill: rgba(20, 47, 35, 0.1);
 }
 
 .time-chart .bar.dim {
@@ -4153,8 +4159,9 @@ body {
 }
 
 .tabs button.active {
-  background: var(--panel);
-  box-shadow: 0 1px 2px rgba(20, 40, 60, 0.12);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 1px 2px rgba(20, 47, 35, 0.12);
 }
 
 /* Cards inside a tab are sections of it, not boxes of their own. */
@@ -4183,7 +4190,7 @@ body {
 }
 
 .games-drawer {
-  box-shadow: 8px 0 30px rgba(20, 40, 60, 0.18);
+  box-shadow: 8px 0 30px rgba(20, 47, 35, 0.18);
 }
 
 .foot {

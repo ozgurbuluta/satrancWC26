@@ -177,3 +177,167 @@ button.pairing b { color: var(--accent-strong); }
   .pairing i { right: 4px; }
   .tour-view .seg button { font-size: 12px; padding-inline: 8px; }
 }
+
+/* Scores travel with the names. Ratings and the result of an individual game stay separate. */
+.event .player-bar { container: player / inline-size; }
+.event .player-meta { position: relative; }
+.event .player-bar .rating { flex: none; font-variant-numeric: tabular-nums; }
+.event .player-bar .title-badge { background: var(--ink-2); color: var(--on-ink); }
+.event .clock:not(.running) { background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.event .clock.running:not(.low) { background: var(--accent-strong); }
+.event .player-bar .avatar { background: var(--panel); }
+.player-link {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  border-radius: 5px;
+}
+.full-player { min-height: 22px; font-size: 16px; letter-spacing: -0.015em; }
+.full-player::after { content: ''; position: absolute; inset: 0; }
+.full-player .short-name { display: none; }
+.player-link:hover .name, .player-link:hover .side-name,
+.player-link:focus-visible .name, .player-link:focus-visible .side-name {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.player-chevron { color: var(--accent); flex: none; margin-inline: -3px; }
+.tour-points {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  flex: none;
+  background: var(--ok-bg);
+  color: var(--accent-strong);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 760;
+  letter-spacing: 0;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+.tour-points small { font-size: 11px; font-weight: 600; }
+.player-link:hover .tour-points, .player-link:focus-visible .tour-points {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.small-player {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  font-weight: 600;
+  min-height: 28px;
+  gap: 5px;
+}
+.small-player .side-name { flex: 0 1 auto; }
+.small-player .tour-points { font-size: 12px; padding: 1px 4px; }
+.side-row { container: names / inline-size; }
+.side-row .side-clock, .side-row .star { margin-left: auto; }
+@container names (max-width: 202px) {
+  .side-row .flag { display: none; }
+}
+@media (min-width: 901px) {
+  .line-side.black .small-player { flex-direction: row-reverse; }
+}
+@media (max-width: 900px) {
+  .line-side .small-player { min-height: 34px; }
+  .line-side .rating { flex: none; }
+}
+@container player (max-width: 530px) {
+  .full-player { font-size: 14px; gap: 5px; }
+  .event .player-bar .rating { display: none; }
+  .event .player-bar .player-name { gap: 5px; }
+  .full-player .tour-points { font-size: 13px; padding-inline: 5px; }
+  .full-player .tour-points small { display: none; }
+}
+@container player (max-width: 455px) {
+  .full-player .long-name { display: none; }
+  .full-player .short-name { display: block; }
+  .event .player-bar .clock { min-width: 78px; gap: 5px; padding-inline: 7px; font-size: 17px; }
+  .event .player-bar .avatar { width: 29px; height: 32px; font-size: 19px; }
+}
+@container player (max-width: 370px) {
+  .event .player-bar .clock-icon, .event .player-bar .title-badge { display: none; }
+  .event .player-bar .clock { min-width: 58px; }
+}
+
+/* The player sheet shares the standings record. Only paired and played rounds are listed here. */
+body:has(.player-dialog[open]) { overflow: hidden; }
+.player-dialog {
+  width: min(630px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(82dvh, 780px);
+  margin: auto;
+  border: 0;
+  border-radius: 18px;
+  padding: 0;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: 0 16px 52px oklch(22% 0.025 166 / 24%);
+  overscroll-behavior: contain;
+}
+.player-dialog::backdrop { background: oklch(17% 0.024 168 / 48%); }
+.profile-top {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 12px 6px 22px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+.profile-top button {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.profile-top button:hover { background: var(--ink-2); }
+.profile-top button:focus-visible { outline-color: var(--mint); }
+.profile-view { display: grid; gap: 14px; padding: 20px 22px 10px; }
+.profile-view .record-title { gap: 10px; }
+.profile-view .list-title { font-size: 21px; margin: 0; overflow-wrap: anywhere; }
+.profile-view .record-title > div:first-child { min-width: 0; }
+.profile-view .record-title p { margin-top: 4px; }
+.profile-view .official-total { text-align: right; }
+.profile-view .record-stats { padding-bottom: 13px; border-bottom: 1px solid var(--line); }
+.profile-view .record-stats span { display: inline-flex; align-items: baseline; gap: 5px; }
+.profile-view .record-stats span:first-child b { color: var(--accent); }
+.profile-view .record-stats b { font-size: 18px; }
+.profile-view .record-row[aria-current=true] { background: var(--ok-bg); }
+.profile-view .record-row[aria-current=true]:hover { background: var(--panel-3); }
+.profile-view .game-outcome.lost { color: var(--bad-text); }
+.profile-view .game-outcome.drawn { color: var(--muted); }
+.profile-view .profile-foot { margin-top: -6px; }
+@container (min-width: 460px) and (max-width: 585px) {
+  .profile-view .record-row { grid-template-columns: 115px minmax(0, 1fr) 100px; padding-inline: 13px; }
+  .profile-view .record-when, .profile-view .game-outcome, .profile-view .record-stats { font-size: 13px; }
+  .profile-view .opponent { font-size: 15px; }
+}
+@media (max-width: 600px) {
+  .player-dialog {
+    width: 100%;
+    margin: auto 0 0;
+    border-radius: 18px 18px 0 0;
+    max-height: 86dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .profile-top { padding: 4px 8px 4px 16px; }
+  .profile-top button { width: 44px; height: 44px; }
+  .profile-view { padding: 16px 14px 6px; gap: 12px; }
+  .profile-view .list-title { font-size: 18px; }
+  .profile-view .record-title { align-items: flex-start; flex-wrap: nowrap; }
+  .profile-view .official-total { flex: none; }
+  .profile-view .official-total b { font-size: 15px; }
+  .profile-view .record-stats { justify-content: space-between; gap: 4px; font-size: 11px; }
+  .profile-view .record-stats b { font-size: 15px; }
+}
