@@ -6,13 +6,18 @@ bir oyununa giden eski bağlantılar (`?parti=3&hamle=24`).
 
 ## Çok masalı turnuvada
 
-- **Dört görünüm, kesilmeyen yayın:** Tahta, Oyunlar, Türk oyuncular ve Favoriler arasında geçerken video yerinde kalır ve oynamaya devam eder.
+- **Kesintisiz yayın.** Tahta, Oyunlar, Türk oyuncular, Favoriler, Sıralama ve Program arasında geçerken yayın devam eder.
+- **Sıralama.** Hızlı ve yıldırımda açık ve kadınlar için Chess-Results'ın yayımladığı son tur sıralaması ve eşitlik bozma sırası gösterilir. Canlı puan, bu toplama yalnızca sonraki turlarda biten oyunları ekler. Eşit puanlılar canlı listede aynı sıradadır. Resmî liste henüz gelmediyse yayındaki oyunlar kullanılır. Eksik tur varken geçici sıra verilmez.
+- **Oyuncu sonuçları.** Sıralamada oyuncunun adına veya favorilerde ve Türk oyuncular bölümünde Tur sonuçları'na dokun. Rakibi, taş rengi, masası ve sonuçları görünür. Bir tura dokununca o oyun tahtada açılır. Yayında olmayan bir oyun mağlubiyet sayılmaz.
+- **Program.** Beş günlük [FIDE programı](https://worldrapidandblitz.fide.com/schedule) İstanbul saatine göre gösterilir. İlgili turnuvanın yayımlanmış turuna dokunarak eşleşmeleri açabilirsin.
 - **Türk oyuncular:** iki turnuvadaki bütün Türk oyuncular ve o turdaki masaları tek yerde.
 - **Oyunlar:** turnuva, tur ve masa seçimi; küçük tahtalar ya da liste; oyuncu arama; yalnızca süren oyunlar.
 - **Favoriler:** en çok 16 oyuncu. Yıldızlar bu tarayıcıda saklanır, ertesi gün de durur. Arama Türkçe harf, büyük küçük harf ve ad soyad sırası aramaz: "yagiz", "gurel ediz", "nepo".
 - **Hızlı geçiş:** üst çubuğun altındaki sırada takip ettiğin oyunlar durur; puan ve saat orada görünür, tek dokunuşla o oyuna geçersin.
 - **Uyarılar:** başka bir oyunu izlerken bir favorinin oyunu dönerse sağ altta küçük bir not çıkar. 30 saniyede en çok bir not gelir, kendi kaybolur, Favoriler'den ya da Ayarlar'dan kapatılır. Duraklattığın oyunlar için uyarı çıkmaz.
 - **Kendi takip eder:** yeni tur başlayınca izlediğin oyuncunun yeni masasına geçmeyi önerir. Yayın gün içinde kanalın canlı yayınıdır, günler arasında son yayının kaydı.
+
+Güncelleme için tarih ve saatler `src/lib/programme.ts`, resmî turnuva numaraları `api/standings.js` ve `src/components/Tournament.tsx` içindedir. Sıralama iki dakika önbellekte kalır.
 
 Yıllık bakım: turnuvanın Lichess kimliği ve başlangıç günü `src/config.ts` içinde (`EVENT_TOUR_ID`, `EVENT_STARTS_AT`);
 başlangıç listeleri `scripts/build-roster.mjs` ile kurulur. Bir önceki yılın turnuvasıyla denemek için `?tour=eh5vhBX4`.

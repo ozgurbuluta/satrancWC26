@@ -1,0 +1,96 @@
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { ScheduleView, StandingsView } from '../src/components/Tournament';
+import { GamesView } from '../src/components/EventViews';
+import { ViewNav } from '../src/components/Header';
+import { useEvent } from '../src/eventStore';
+import { useStore } from '../src/store';
+import { boardsFrom, sectionsOf } from '../src/lib/event';
+import { CARLSEN, EDIZ, roundInfo } from './event.helpers';
+
+vi.mock('../src/config', async read => {
+  const config = await read<typeof import('../src/config')>();
+  return { ...config, TOUR_ID: config.EVENT_TOUR_ID, IS_MATCH: false };
+});
+
+const date = Date.UTC(2026, 11, 26, 11);
+const first = roundInfo('ra', 1, date, { finished: true });
+const second = roundInfo('rb', 2, date + 80 * 60_000, { ongoing: true });
+const open = vi.fn();
+const published = { round: 1, rows: [
+  { rank: 1, seed: 91, name: EDIZ.name, fed: 'TUR', rating: EDIZ.rating, points: 1 },
+  { rank: 2, seed: 1, name: CARLSEN.name, fed: 'NOR', rating: CARLSEN.rating, points: 0 },
+] };
+
+let root: Root;
+let host: HTMLDivElement;
+function Views() {
+  const view = useStore(s => s.view);
+  return <><ViewNav bottom />{view === 'schedule' ? <ScheduleView /> : view === 'standings' ? <StandingsView /> : view === 'games' ? <GamesView /> : null}</>;
+}
+const click = async (selector: string) => {
+  const target = host.querySelector<HTMLButtonElement>(selector);
+  expect(target, selector).toBeTruthy();
+  await act(async () => target!.click());
+};
+
+beforeEach(async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ table: published }) })));
+  open.mockClear();
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+  const tour = { id: 'a', name: 'Rapid | Open', slug: 'rapid', url: '' };
+  useStore.setState({ view: 'schedule', settings: { ...useStore.getState().settings, spoilerShield: false, lang: 'tr' } });
+  useEvent.setState({ ready: true, resultPlayer: undefined, sectionId: undefined, roundN: undefined,
+    sections: sectionsOf([tour]), tours: { a: { tour, rounds: [first, second] } }, open,
+    boards: {
+      ra: boardsFrom({ round: first, games: [{ id: 'game-A', name: '', players: [CARLSEN, EDIZ], status: '0-1' }] }, 'a', 1, date),
+      rb: boardsFrom({ round: second, games: [{ id: 'game-B', name: '', players: [EDIZ, CARLSEN], status: '½-½' }] }, 'a', 1, date),
+    },
+  });
+  await act(async () => root.render(<Views />));
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+it('opens the correct round, then its results and the player’s original game, on mobile navigation', async () => {
+  expect(host.querySelectorAll('.date-row button')).toHaveLength(5);
+  await click('.date-row button:first-child');
+  expect(host.querySelector('time')?.textContent).toBe('14:00');
+  await click('button.pairing');
+  expect(useEvent.getState().roundN).toBe(1);
+  expect(host.querySelector('.line-mid')?.textContent).toBe('0–1');
+  await click('.round-summary button');
+  expect(host.querySelector('.rank-line b')?.textContent).toBe('Ediz Gürel');
+  expect(host.querySelector('.rank-line strong')?.textContent).toBe('1');
+  await click('.rank-switch button:last-child');
+  expect(host.querySelector('.rank-line strong')?.textContent).toBe('1½');
+  await click('button.rank-grid');
+  expect(host.querySelectorAll('button.record-row')).toHaveLength(2);
+  expect(host.querySelector('button.record-row')?.textContent).toContain('Siyah');
+  expect(host.querySelector('button.record-row')?.textContent).toContain('Kazandı');
+  expect(host.textContent).toContain('Berabere');
+  await click('button.record-row');
+  expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'game-A', roundId: 'ra' }), 'manual', String(EDIZ.fideId));
+  expect(useStore.getState().view).toBe('live');
+});
+
+it('keeps the English view and hides results under spoiler protection', async () => {
+  await act(async () => { useStore.setState({ settings: { ...useStore.getState().settings, spoilerShield: true, lang: 'en' } }); });
+  await click('button[aria-label="Standings"]');
+  expect(host.textContent).toContain('hidden to avoid spoilers');
+  expect(host.querySelector('.rank-line strong')?.textContent).toBe('–');
+  await click('button.rank-grid');
+  expect(host.querySelector('.record-stats')).toBeNull();
+  expect(host.querySelector('.official-total')).toBeNull();
+  expect(host.querySelector('button.record-row .game-outcome')?.textContent).toContain('Hidden');
+  await click('.tour-line .text-action');
+  expect(host.querySelector('button.rank-grid')).toBeTruthy();
+});
