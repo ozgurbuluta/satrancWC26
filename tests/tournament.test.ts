@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { boardsFrom, roundsOf, sectionsOf, type Board, type EventRound } from '../src/lib/event';
+import { istanbulDay, programme } from '../src/lib/programme';
+import { ROSTER } from '../src/lib/players';
+import { standings, type Published } from '../src/lib/standings';
+import fixtures from './fixtures/rounds.json';
+
+const sections = sectionsOf(fixtures.tours2026);
+const [open, women] = sections;
+const round = (n: number, finished: boolean): EventRound => ({
+  name: 'Round ' + n, n, ongoing: !finished, finished,
+  parts: open.parts.map((p, i) => ({ ...p, roundId: (i ? 'b' : 'a') + n })),
+});
+const rounds = [round(1, true), round(2, false)];
+const sample = boardsFrom(fixtures.finished, open.parts[0].tourId, 1, 0);
+const { white: ray, black: magnus } = sample[0];
+const { white: yagiz, black: nihal } = sample[2];
+const board = (id: string, white: Board['white'], black: Board['black'], result: string): Board =>
+  ({ ...sample[0], id, roundId: id, white, black, result });
+const boards = {
+  a1: [board('a1', ray, magnus, '0-1')],
+  b1: [board('b1', yagiz, nihal, '1/2-1/2')],
+  a2: [board('a2', magnus, yagiz, '*')],
+  b2: [board('b2', nihal, ray, '1-0')],
+};
+const published: Published = { round: 1, rows: [
+  { name: 'Carlsen, Magnus', rank: 1, points: 1, fed: 'NOR', rating: 2792, seed: 1 },
+  { name: 'Erdogmus, Yagiz Kaan', rank: 2, points: 0.5, fed: 'TUR', rating: 2536, seed: 2 },
+  { name: 'Nihal, Sarin', rank: 3, points: 0.5, fed: 'IND', rating: 2712, seed: 3 },
+  { name: 'Robson, Ray', rank: 4, points: 0, fed: 'USA', rating: 2652, seed: 4 },
+] };
+const none = () => false;
+
+describe('standings across broadcast groups', () => {
+  it('joins a player who moved up from the lower boards without awarding an unfinished game', () => {
+    const table = standings(open, rounds, boards, ROSTER, undefined, false, none);
+    const player = table.all.get(yagiz.fideId!)!;
+    expect(player.games.map(x => [x.side, x.points])).toEqual([['white', 0.5], ['black', undefined]]);
+    expect(player).toMatchObject({ win: 0, draw: 1, loss: 0, points: 0.5, rank: 3, active: true });
+    expect(table.all.get(magnus.fideId!)).toMatchObject({ points: 1, win: 1, rank: 2 });
+    expect(table.all.get(ray.fideId!)).toMatchObject({ loss: 2, points: 0 });
+  });
+  it('keeps the official tie-break order, score and round while listing every game', () => {
+    const table = standings(open, rounds, boards, ROSTER, published, true, none);
+    expect(table.entries.map(e => e.player.id)).toEqual([magnus, yagiz, nihal, ray].map(p => p.fideId));
+    expect(table.entries[2]).toMatchObject({ rank: 3, points: 0.5, win: 0, draw: 1 });
+    expect(table.entries[2].games).toHaveLength(2);
+  });
+  it('adds only later results to a published total and respects points awarded off board', () => {
+    const base = { ...published, rows: published.rows.map(r => r.seed === 2 ? { ...r, points: 1 } : r) };
+    const table = standings(open, rounds, boards, ROSTER, base, false, none);
+    expect(table.all.get(nihal.fideId!)?.points).toBe(1.5);
+    expect(table.all.get(yagiz.fideId!)?.points).toBe(1);
+    expect(table.entries.map(p => p.rank)).toEqual([1, 2, 2, 4]);
+  });
+  it('withholds provisional ranks until all board groups have been read', () => {
+    const table = standings(open, rounds, { a1: boards.a1, a2: boards.a2 }, [], undefined, false, none);
+    expect(table.ranked).toBe(false);
+    expect(table.waiting).toBe(2);
+    expect(table.entries.every(e => e.rank === undefined)).toBe(true);
+  });
+  it('never exposes the outcome of a held game through ranking or player details', () => {
+    const table = standings(open, rounds, boards, ROSTER, published, true, id => id === 'b1');
+    expect(table.shield).toBe(true);
+    expect(table.ranked).toBe(false);
+    expect(table.all.get(yagiz.fideId!)?.games[0].points).toBeUndefined();
+  });
+  it('does not count duplicate game ids or present a knockout table as Swiss', () => {
+    const table = standings({ ...open, phase: 'final' }, rounds, { ...boards, b1: [...boards.b1, ...boards.a1] }, [], undefined, false, none);
+    expect(table.all.get(magnus.fideId!)?.win).toBe(1);
+    expect(table.ranked).toBe(false);
+  });
+  it('accepts the ASCII draw score and leaves a missing result pending', () => {
+    const games = fixtures.finished.games.slice(0, 2).map((g, i) => ({ ...g, status: i ? undefined : '1/2-1/2' }));
+    expect(boardsFrom({ ...fixtures.finished, games }, 'x', 1, 0).map(b => b.result)).toEqual(['1/2-1/2', '*']);
+  });
+});
+
+describe('Istanbul programme', () => {
+  const plan = programme(sections, {}, true);
+  it('keeps the different Swiss counts and the two conditional rapid play-offs', () => {
+    const count = (phase: string, side: 'open' | 'women') => plan.filter(r => r.phase === phase && r[side]?.stage === 'round').length;
+    expect([count('rapid', 'open'), count('rapid', 'women'), count('blitz', 'open'), count('blitz', 'women')]).toEqual([13, 11, 19, 15]);
+    expect(plan.filter(r => r.open?.stage === 'playoff' || r.women?.stage === 'playoff')).toHaveLength(2);
+    expect(plan.filter(r => r.phase === 'final')).toHaveLength(4);
+    expect(new Set(plan.map(r => istanbulDay(r.at))).size).toBe(5);
+    expect(plan.find(r => r.at === Date.UTC(2026, 11, 26, 16, 20))?.women).toBeUndefined();
+    expect(plan.find(r => r.at === Date.UTC(2026, 11, 30, 11))?.women?.n).toBe(11);
+  });
+  it('keeps the real round id and does not add Istanbul rounds to another tournament', () => {
+    const id = women.parts[0].tourId;
+    const tours = { [id]: { tour: { id, slug: '', url: '', name: 'Women' }, rounds: [
+      { id: 'link', name: 'Round 1', slug: '', url: '', startsAt: Date.UTC(2026, 11, 26, 11), ongoing: true },
+    ] } };
+    expect(programme(sections, tours, true)[0].women?.round).toEqual(roundsOf(women, tours)[0]);
+    expect(programme(sections, tours, false)).toHaveLength(1);
+    expect(programme(sections, {}, false)).toEqual([]);
+  });
+});
