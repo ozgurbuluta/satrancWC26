@@ -174,7 +174,7 @@ export const BoardLine = memo(function BoardLine({ board, onOpen, scores }: { bo
         {fedFlag(board[which].fed)}
       </span>
       <PlayerLink board={board} side={which} scores={scores} />
-      {board[which].rating && <span className="rating">{board[which].rating}</span>}
+      {!scores && !!board[which].rating && <span className="rating">{board[which].rating}</span>}
       <Star player={asPlayer(board[which])} where="card" />
     </span>
   );

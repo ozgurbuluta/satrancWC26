@@ -1,12 +1,32 @@
+import { EVENT_TOUR_ID, TOUR_ID } from '../config';
 import { pointsOf, type Board, type BoardSide, type EventRound, type Section } from './event';
 import { fold, rosterPlayer, type Player } from './players';
-import type { Published } from './standings';
+import { eventRating, type Published } from './standings';
 
 const key = (name: string, fed?: string) => (fed ?? '') + '/' + fold(name);
 const idOf = (p: BoardSide) => p.fideId ?? 'name:' + key(p.name, p.fed);
 
 export function profilePlayer(p: BoardSide, section: Section): Player {
   return rosterPlayer(p.fideId) ?? { id: idOf(p), name: p.name, title: p.title, fed: p.fed, women: section.women };
+}
+
+const validElo = (value?: number) => value && Number.isInteger(value) && value > 0 ? value : undefined;
+
+/** A game's own rating takes precedence. Never substitute another format or another event. */
+export function gameRating(p: BoardSide, section?: Section, published?: Published): number | undefined {
+  const boardElo = validElo(p.rating);
+  if (boardElo || !section || section.phase === 'other' || TOUR_ID !== EVENT_TOUR_ID) return boardElo;
+  const player = rosterPlayer(p.fideId);
+  if (published) {
+    const name = key(p.name, p.fed);
+    const registered = player && key(player.name, player.fed);
+    const rows = published.rows.filter(row => {
+      const candidate = key(row.name, row.fed);
+      return candidate === name || candidate === registered;
+    });
+    if (rows.length === 1 && validElo(rows[0].rating)) return rows[0].rating;
+  }
+  return player && player.women === section.women ? validElo(eventRating(player, section)) : undefined;
 }
 
 /** Total through the game being viewed. A replay must never inherit results from later rounds.
@@ -55,6 +75,6 @@ export function roundScores(
     }
     return total + (pointsOf(board, side) ?? 0);
   };
-  return { section, n, score };
+  return { section, n, score, rating: (p: BoardSide) => gameRating(p, section, published) };
 }
 export type RoundScores = ReturnType<typeof roundScores>;

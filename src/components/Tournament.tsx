@@ -10,6 +10,7 @@ import { ROSTER, searchPlayers, type Player } from '../lib/players';
 import { istanbulDay, type Slot } from '../lib/programme';
 import { officialEvent, usePublished } from '../usePublished';
 import { useProgramme } from '../useProgramme';
+import { gameRating } from '../lib/roundScores';
 import { standings, type Entry, type Published } from '../lib/standings';
 import { isHeldBack, useStore } from '../store';
 import { Star } from './BoardCard';
@@ -174,7 +175,7 @@ function RecordView({ entry, section, rounds, shield, waiting, published, profil
       </div>
       {waiting > 0 && <p className="tour-help" role="status">{t.readRounds}</p>}
       <div className="tour-table">
-        <div className="record-row tour-label"><span>{t.rounds}</span><span>{t.versus}</span><span>{t.roundResult}</span></div>
+        <div className="record-row tour-label"><span>{t.rounds}</span><span>{t.versus}</span><span className="record-elo">Elo</span><span>{t.roundResult}</span></div>
         {visibleRounds.map(round => {
           const g = games.find(x => x.round.n === round.n);
           const ready = round.parts.every(p => boards[p.roundId]);
@@ -187,6 +188,7 @@ function RecordView({ entry, section, rounds, shield, waiting, published, profil
           );
           const { board, side, points } = g;
           const opponent = side === 'white' ? board.black : board.white;
+          const elo = gameRating(opponent, section, published);
           const held = board.id === delayed || isHeldBack(board.id, useStore.getState());
           const result = held ? t.heldBack : points === 1 ? t.winGame : points === 0 ? t.lostGame : points === 0.5 ? t.drawnGame
             : stateOf(board) === 'live' ? t.liveShort : t.notBegun;
@@ -196,9 +198,14 @@ function RecordView({ entry, section, rounds, shield, waiting, published, profil
                 if (profile) closeProfile();
                 goTo(board, trustedId(player) ? player.id : undefined);
               }}
-              aria-label={[roundName(section, round, t), side === 'white' ? t.white : t.black, displayName(opponent), result, t.viewGames].join(', ')}>
+              aria-label={[roundName(section, round, t), side === 'white' ? t.white : t.black, displayName(opponent), elo && 'Elo ' + elo, result, t.viewGames].filter(Boolean).join(', ')}>
               {first}
-              <span className="opponent"><b>{displayName(opponent)}</b><small><i className={'dot ' + side} />{side === 'white' ? t.white : t.black} · {t.boardNo.replace('{n}', String(board.no))}{profile?.gameId === board.id ? ' · ' + t.shownGame : ''}</small></span>
+              <span className="opponent">
+                <b>{displayName(opponent)}</b>
+                {elo && <span className="inline-elo">Elo {elo}</span>}
+                <small><i className={'dot ' + side} />{side === 'white' ? t.white : t.black} · {t.boardNo.replace('{n}', String(board.no))}{profile?.gameId === board.id ? ' · ' + t.shownGame : ''}</small>
+              </span>
+              <span className="record-elo">{elo ?? '–'}</span>
               <span className={'game-outcome ' + (points === 1 ? 'won' : points === 0 ? 'lost' : points === 0.5 ? 'drawn' : !held && stateOf(board) === 'live' ? 'live-dot' : '')}>{result} <i aria-hidden="true">›</i></span>
             </button>
           );

@@ -77,6 +77,9 @@ it('opens the correct round, then its results and the player’s original game, 
   await click('button.rank-grid');
   expect(host.querySelectorAll('button.record-row')).toHaveLength(2);
   expect(host.querySelector('button.record-row')?.textContent).toContain('Siyah');
+  expect(host.querySelector('button.record-row .record-elo')?.textContent).toBe(String(CARLSEN.rating));
+  expect(host.querySelector('button.record-row .inline-elo')?.textContent).toBe('Elo ' + CARLSEN.rating);
+  expect(host.querySelector('button.record-row')?.getAttribute('aria-label')).toContain('Magnus Carlsen, Elo ' + CARLSEN.rating);
   expect(host.querySelector('button.record-row')?.textContent).toContain('Kazandı');
   expect(host.textContent).toContain('Berabere');
   await click('button.record-row');
@@ -144,6 +147,7 @@ it('keeps both tournament scores separate from Elo and the individual game resul
   expect(host.querySelector('dialog .official-total b')?.textContent).toContain('1½');
   expect(host.querySelector('dialog .record-row[aria-current]')?.textContent).toContain('Berabere');
   expect(host.querySelector('dialog .record-row:last-child')?.textContent).toContain('Kazandı');
+  expect(host.querySelector('dialog .record-row:last-child .record-elo')?.textContent).toBe(String(CARLSEN.rating));
   expect(useStore.getState().view).toBe('live');
   expect(useStore.getState().gameId).toBe('game-B');
   await click('dialog button[aria-label="Kapat"]');
@@ -151,6 +155,7 @@ it('keeps both tournament scores separate from Elo and the individual game resul
   expect(open).not.toHaveBeenCalled();
   await click('.player-link[aria-label^="Magnus"]');
   expect(host.querySelector('dialog .record-row:last-child')?.textContent).toContain('Kaybetti');
+  expect(host.querySelector('dialog .record-row:last-child .record-elo')?.textContent).toBe(String(EDIZ.rating));
   await click('dialog .record-row:last-child');
   expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'game-A', roundId: 'ra' }), 'manual', String(CARLSEN.fideId));
   expect(host.querySelector('dialog')).toBeNull();
@@ -173,11 +178,13 @@ it('opens results from either name in pairings and keeps the game button indepen
   await click('.date-row button:first-child');
   await click('button.pairing');
   expect([...host.querySelectorAll('.board-line .tour-points')].map(x => x.textContent)).toEqual(['0', '1']);
+  expect(host.querySelector('.line-side.black .pair-elo')?.textContent).toBe('Elo ' + EDIZ.rating);
   await click('.line-side.black .player-link');
   expect(host.querySelector('dialog h2')?.textContent).toContain('Ediz Gürel');
   expect(open).not.toHaveBeenCalled();
   await click('.profile-top button');
   await act(async () => { useStore.setState({ settings: { ...useStore.getState().settings, gamesAsList: false } }); });
+  expect(host.querySelector('.side-row .pair-elo')?.textContent).toBe('Elo ' + EDIZ.rating);
   await click('.side-row .player-link');
   expect(host.querySelector('dialog h2')?.textContent).toContain('Ediz Gürel');
   await click('.profile-top button');

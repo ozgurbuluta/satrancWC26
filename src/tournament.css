@@ -107,7 +107,7 @@
 .record-row {
   width: 100%;
   display: grid;
-  grid-template-columns: 130px minmax(0, 1fr) minmax(100px, auto);
+  grid-template-columns: 130px minmax(0, 1fr) 56px minmax(100px, auto);
   align-items: center;
   text-align: left;
   gap: 10px;
@@ -116,7 +116,10 @@
 }
 .record-row.idle { color: var(--muted); }
 .record-row.idle > :last-child { grid-column: 2 / -1; font-size: 13px; }
-.record-row > :nth-child(3) { text-align: right; }
+.record-row.tour-label > :last-child, .record-elo { text-align: right; }
+.record-elo, .inline-elo, .pair-elo { font-variant-numeric: tabular-nums; }
+.record-row:not(.tour-label) .record-elo { color: var(--muted); font-weight: 600; }
+.inline-elo { display: none; }
 .game-outcome { display: flex; align-items: center; justify-content: end; font-weight: 600; gap: 10px; font-size: 13px; }
 .game-outcome.won { color: var(--ok-text); }
 .game-outcome i, .pairing i { font-style: normal; color: var(--accent); font-size: 19px; line-height: 1; }
@@ -165,7 +168,7 @@ button.pairing b { color: var(--accent-strong); }
   .rank-line:not(:has(.star)), .rank-grid.tour-label { padding-right: 40px; }
   .rank-who, .opponent, .pairing { font-size: 13px; }
   .record-numbers, .rank-no, .tour-table .tour-label, .rank-who small, .record-row small, .pairing span { font-size: 11.5px; }
-  .record-row { grid-template-columns: 76px minmax(0, 1fr) 81px; gap: 6px; padding-inline: 8px; }
+  .record-row { grid-template-columns: 76px minmax(0, 1fr) 44px 81px; gap: 6px; padding-inline: 8px; }
   .record-when, .game-outcome, .record-stats { font-size: 12px; }
   .game-outcome { gap: 4px; }
   .record-stats { gap: 12px; }
@@ -178,10 +181,17 @@ button.pairing b { color: var(--accent-strong); }
   .tour-view .seg button { font-size: 12px; padding-inline: 8px; }
 }
 
+@container (width < 460px) {
+  .record-row { grid-template-columns: 74px minmax(0, 1fr) 78px; }
+  .record-elo { display: none; }
+  .inline-elo { display: inline; font-size: 12px; font-weight: 600; color: var(--muted); }
+}
+
 /* Scores travel with the names. Ratings and the result of an individual game stay separate. */
 .event .player-bar { container: player / inline-size; }
 .event .player-meta { position: relative; }
-.event .player-bar .rating { flex: none; font-variant-numeric: tabular-nums; }
+.event .player-bar .player-name .rating { flex: none; display: inline-block; font-variant-numeric: tabular-nums; }
+.event .player-bar .rating::before { content: 'Elo '; }
 .event .player-bar .title-badge { background: var(--ink-2); color: var(--on-ink); }
 .event .clock:not(.running) { background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
 .event .clock.running:not(.low) { background: var(--accent-strong); }
@@ -233,7 +243,16 @@ button.pairing b { color: var(--accent-strong); }
   gap: 5px;
 }
 .small-player .side-name { flex: 0 1 auto; }
-.side-row .small-player { gap: 3px; }
+.pair-elo { flex: none; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--muted); }
+.line-side .pair-elo { margin-left: auto; }
+.side-row .small-player {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  justify-content: start;
+  align-content: center;
+  gap: 0 4px;
+}
+.side-row .pair-elo { grid-column: 1 / -1; font-size: 11.5px; }
 .small-player .tour-points { font-size: 12px; padding: 1px 4px; }
 .side-row { container: names / inline-size; }
 .side-row .side-clock, .side-row .star { margin-left: auto; }
@@ -242,6 +261,7 @@ button.pairing b { color: var(--accent-strong); }
 }
 @media (min-width: 901px) {
   .line-side.black .small-player { flex-direction: row-reverse; }
+  .line-side.black .pair-elo { margin: 0 auto 0 0; }
 }
 @media (max-width: 900px) {
   .line-side .small-player { min-height: 40px; }
@@ -250,7 +270,15 @@ button.pairing b { color: var(--accent-strong); }
 }
 @container player (max-width: 530px) {
   .full-player { font-size: 14px; gap: 5px; }
-  .event .player-bar .rating { display: none; }
+  .event .player-bar .player-name .rating {
+    position: absolute;
+    left: 0;
+    top: 28px;
+    font-size: 11.5px;
+    line-height: 18px;
+    pointer-events: none;
+  }
+  .event .player-meta:has(.rating) .captured { padding-left: 56px; }
   .event .player-bar .player-name { gap: 5px; }
   .full-player .tour-points { font-size: 13px; padding-inline: 5px; }
   .full-player .tour-points small { display: none; }
@@ -321,7 +349,7 @@ body:has(.player-dialog[open]) { overflow: hidden; }
 .profile-view .game-outcome.drawn { color: var(--muted); }
 .profile-view .profile-foot { margin-top: -6px; }
 @container (min-width: 460px) and (max-width: 585px) {
-  .profile-view .record-row { grid-template-columns: 115px minmax(0, 1fr) 100px; padding-inline: 13px; }
+  .profile-view .record-row { grid-template-columns: 110px minmax(0, 1fr) 44px 95px; padding-inline: 13px; }
   .profile-view .record-when, .profile-view .game-outcome, .profile-view .record-stats { font-size: 13px; }
   .profile-view .opponent { font-size: 15px; }
 }

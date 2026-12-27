@@ -4361,8 +4361,8 @@ body {
     padding: 5px 8px;
   }
 
-  /* On a phone the bar has no room for everything: while the count is shown the rating steps aside, so the name stays whole. */
-  .player-bar.has-thinking .rating {
+  /* In the two-player match, leave room for the running timer on phones. */
+  .app:not(.event) .player-bar.has-thinking .rating {
     display: none;
   }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { boardsFrom, roundsOf, sectionsOf, type Board, type EventRound } from '../src/lib/event';
 import { istanbulDay, programme } from '../src/lib/programme';
 import { ROSTER } from '../src/lib/players';
-import { roundScores } from '../src/lib/roundScores';
+import { gameRating, roundScores } from '../src/lib/roundScores';
 import { standings, type Published } from '../src/lib/standings';
 import fixtures from './fixtures/rounds.json';
 
@@ -96,6 +96,28 @@ describe('Istanbul programme', () => {
     expect(programme(sections, tours, true)[0].women?.round).toEqual(roundsOf(women, tours)[0]);
     expect(programme(sections, tours, false)).toHaveLength(1);
     expect(programme(sections, {}, false)).toEqual([]);
+  });
+});
+
+describe('opponent ratings', () => {
+  it('uses the actual game rating before the published rating and the list for that event', () => {
+    const player = { ...magnus, rating: 2750 };
+    const other = { ...published, rows: [{ ...published.rows[0], rating: 2777 }] };
+    expect(gameRating(player, open, other)).toBe(2750);
+    expect(gameRating({ ...player, rating: 0 }, open, other)).toBe(2777);
+    const missing = { ...player, rating: undefined };
+    const roster = ROSTER.find(p => p.id === magnus.fideId)!;
+    expect(gameRating(missing, open)).toBe(roster.rapid);
+    expect(gameRating(missing, { ...open, phase: 'blitz' })).toBe(roster.blitz);
+    expect(gameRating(missing, { ...open, phase: 'final' })).toBe(roster.blitz);
+    expect(gameRating(missing, { ...open, phase: 'other' })).toBeUndefined();
+  });
+
+  it('leaves unknown and ambiguous opponents unrated', () => {
+    const guest = { name: 'Guest, Player', fed: 'FRA', rating: 0 };
+    const row = { ...published.rows[0], name: guest.name, fed: guest.fed };
+    expect(gameRating(guest, open)).toBeUndefined();
+    expect(gameRating(guest, open, { round: 1, rows: [row, { ...row, rating: 2142 }] })).toBeUndefined();
   });
 });
 

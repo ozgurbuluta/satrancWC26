@@ -51,9 +51,10 @@ export function PlayerBar({ game, color, player, shown, atLiveEdge, captured, le
       <div className="player-meta">
         <div className="player-name">
           {player.title && <span className="title-badge">{player.title}</span>}
-          {IS_MATCH ? <span className="name">{displayName(player)}</span> :
-            <BoardPlayer gameId={game.id} side={color} fallback={displayName(player)} />}
-          {player.rating && <span className="rating">{player.rating}</span>}
+          {IS_MATCH ? <>
+            <span className="name">{displayName(player)}</span>
+            {player.rating && <span className="rating">{player.rating}</span>}
+          </> : <BoardPlayer gameId={game.id} side={color} fallback={displayName(player)} rating={player.rating} />}
         </div>
         <div className="captured" aria-hidden="true">
           <span className={`pieces ${color === 'white' ? 'took-black' : 'took-white'}`}>
