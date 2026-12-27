@@ -536,10 +536,10 @@ const pgn = (round, id, sans, result, opts = {}) => {
     check('with free room beside the board, turning it and sharing are in a small rail there', !!rail && rail.x >= boardBefore.x + boardBefore.width && rail.x + rail.width <= divider.x && (await page.locator('.board-tools button').count()) === 2, rail ? `${Math.round(rail.x)}..${Math.round(rail.x + rail.width)} between ${Math.round(boardBefore.x + boardBefore.width)} and ${Math.round(divider.x)}` : 'no rail');
     check('and neither is under the board any more', (await page.locator('.move-strip > .nav-btn').count()) === 0 && (await page.locator('.board-actions .share-btn').count()) === 0);
     check('the rail takes nothing from the board', Math.round(boardBefore.width) === 546 && Math.abs(boardBefore.width - boardBefore.height) < 1, `${Math.round(boardBefore.width)}x${Math.round(boardBefore.height)}`);
-    const orientationBefore = await page.locator('.board-col .cg-wrap').evaluate(el => (el.classList.contains('orientation-black') ? 'black' : 'white'));
+    const orientationBefore = await page.locator('.board-col .board-wrap .cg-wrap').evaluate(el => (el.classList.contains('orientation-black') ? 'black' : 'white'));
     await page.locator('.board-tools button[aria-keyshortcuts="F"]').click();
     await page.waitForTimeout(300);
-    const orientationAfter = await page.locator('.board-col .cg-wrap').evaluate(el => (el.classList.contains('orientation-black') ? 'black' : 'white'));
+    const orientationAfter = await page.locator('.board-col .board-wrap .cg-wrap').evaluate(el => (el.classList.contains('orientation-black') ? 'black' : 'white'));
     check('the rail’s first button turns the board', orientationBefore !== orientationAfter, `${orientationBefore} -> ${orientationAfter}`);
     await page.locator('.board-tools button[aria-keyshortcuts="F"]').click();
     await page.locator('.board-tools .share-btn').click();

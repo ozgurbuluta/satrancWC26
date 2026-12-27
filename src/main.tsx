@@ -7,6 +7,7 @@ import '@fontsource-variable/fraunces/wght.css';
 import './styles.css';
 import './event.css';
 import './tournament.css';
+import './landscape.css';
 import App from './App';
 import { initAnalytics } from './lib/analytics';
 import { declareCanonical } from './lib/embed';

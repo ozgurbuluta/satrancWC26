@@ -6,18 +6,16 @@ import { useNow, useScoresVersion, useT } from '../hooks';
 import { lowClock } from '../lib/clock';
 import { scoreOf, winningChances } from '../lib/engine';
 import { clockOf, pointsOf, stateOf, type Board, type BoardSide } from '../lib/event';
-import { displayName, fedFlag, formatClock } from '../lib/format';
+import { displayName, fedFlag, formatClock, PIECE_ROLES } from '../lib/format';
 import { rosterPlayer, type Player } from '../lib/players';
 import { isHeldBack, useStore } from '../store';
-
-const ROLES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
 const at = (file: number, row: number, flipped: boolean) => `left:${(flipped ? 7 - file : file) * 12.5}%;top:${(flipped ? 7 - row : row) * 12.5}%`;
 
 /**
  * The pieces of a position as Chessground draws them: its stylesheet finds them by the name of the element. Written as
  * text, because a page of a hundred boards has three thousand of them and none is ever anything but a picture. Only
- * the letters of `ROLES` get this far, so nothing from the feed is written into the page.
+ * the letters of `PIECE_ROLES` get this far, so nothing from the feed is written into the page.
  */
 const drawing = (fen: string, lastMove: string | undefined, flipped: boolean): string => {
   let html = '';
@@ -32,7 +30,7 @@ const drawing = (fen: string, lastMove: string | undefined, flipped: boolean): s
       for (const ch of line) {
         if (/\d/.test(ch)) file += Number(ch);
         else {
-          const role = ROLES[ch.toLowerCase()];
+          const role = PIECE_ROLES[ch.toLowerCase()];
           if (role && file < 8) html += `<piece class="${ch === ch.toLowerCase() ? 'black' : 'white'} ${role}" style="${at(file, row, flipped)}"></piece>`;
           file++;
         }

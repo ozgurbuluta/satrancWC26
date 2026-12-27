@@ -130,11 +130,21 @@ async function renderBoard() {
     useEvent.setState({ sectionId: 'rapid-women' });
     root.render(<>
       {(['black', 'white'] as const).map(color => <PlayerBar key={color} game={game} color={color}
-        player={game[color]} shown={0} atLiveEdge={true} captured={[]} lead={0} />)}
+        player={game[color]} shown={0} atLiveEdge={true}
+        captured={color === 'black' ? ['b', 'n', 'p', 'p'] : ['r', 'p', 'p']} lead={color === 'black' ? 1 : -1} />)}
       <ProfileDialog />
     </>);
   });
 }
+
+it('uses the board artwork in the captured colour for every piece, including pawns', async () => {
+  await renderBoard();
+  const captures = (side: string) => [...host.querySelectorAll(`.player-${side} .captured .cg-wrap piece`)].map(p => p.className);
+  expect(captures('black')).toEqual(['bishop white', 'knight white', 'pawn white', 'pawn white']);
+  expect(captures('white')).toEqual(['rook black', 'pawn black', 'pawn black']);
+  expect(host.querySelector('.player-black .captured')?.textContent).toBe('+1');
+  expect(host.querySelector('.player-white .captured')?.textContent).toBe('');
+});
 
 it('keeps both tournament scores separate from Elo and the individual game result', async () => {
   await renderBoard();

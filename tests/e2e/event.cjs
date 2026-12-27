@@ -229,8 +229,42 @@ const newWorld = () => ({
     }
   };
 
+  const rotate = async () => {
+    const portrait = { width: 390, height: 844 };
+    const { ctx, page, video, errors } = await open({ viewport: portrait, phone: true, stars: [EDIZ] });
+    await page.waitForSelector('.captured piece.pawn');
+    check('captures use the same pawns as the board', await page.evaluate(() => ['black', 'white'].every(color => {
+      const art = selector => getComputedStyle(document.querySelector(selector)).backgroundImage;
+      const captured = art('.captured piece.pawn.' + color);
+      return captured !== 'none' && captured === art('.board-wrap cg-board piece.pawn.' + color);
+    })));
+    await page.evaluate(() => window.scrollTo(0, 200));
+    for (const [width, height] of [[844, 390], [667, 320], [932, 430]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(() => {
+        const board = document.querySelector('.board-wrap cg-board').getBoundingClientRect();
+        const frame = document.querySelector('.board-wrap').getBoundingClientRect();
+        return !scrollY && Math.abs(board.width - frame.width) < 8;
+      }, null, { timeout: 3000 });
+      check(`board, clocks, video and move controls fit sideways at ${width} × ${height}`, await page.evaluate(() => {
+        const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+        const board = bounds('.board-wrap cg-board');
+        const video = bounds('.player-frame iframe');
+        const fits = rect => rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
+        return fits(board) && board.width === board.height && video.left > board.right &&
+          Math.abs(video.width * 9 / 16 - video.height) < 1 && fits(video) &&
+          ['.eval-strip', '.player-white .clock', '.player-black .clock', '.move-strip', '.bottomnav'].every(s => fits(bounds(s))) &&
+          document.documentElement.scrollWidth <= innerWidth;
+      }));
+    }
+    await page.setViewportSize(portrait);
+    await page.waitForFunction(() => document.querySelector('.board-wrap').getBoundingClientRect().top > 100);
+    check('turning the phone back keeps the same broadcast playing', video.loads === 1 && errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  };
+
   // They do not touch each other: each has a browser context and an event of its own.
-  await Promise.all([before(), desktop(), notes(), widths()]);
+  await Promise.all([before(), desktop(), notes(), widths(), rotate()]);
   await browser.close();
   console.log(`\n${results.filter(Boolean).length}/${results.length} checks passed`);
   process.exit(results.every(Boolean) ? 0 : 1);

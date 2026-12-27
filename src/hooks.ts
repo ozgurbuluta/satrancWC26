@@ -36,17 +36,8 @@ export const useEval = (fen: string | undefined, enabled: boolean): EvalResult |
   return result && result.fen === fen ? result : undefined;
 };
 
-export const useIsMobile = (): boolean => {
-  const query = '(max-width: 900px)';
-  const [mobile, setMobile] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    const on = () => setMobile(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return mobile;
-};
+// The wider iPhones can cross the desktop breakpoint on rotation. Match the mobile CSS.
+export const useIsMobile = (): boolean => useMedia('(max-width: 900px), (max-width: 1024px) and (max-height: 540px)');
 
 /** Re-renders the caller whenever a new position score is stored. */
 export const useScoresVersion = (): number => useSyncExternalStore(subscribeScores, scoresVersion);
@@ -108,6 +99,9 @@ export const useActiveInView = <T extends HTMLElement>(active: unknown): React.R
 /** Every view keeps its own place on the page: a list is found again where it was left. The board starts at the top. */
 export const useScrollPerView = (view: string): void => {
   const places = useRef<Record<string, number>>({});
+  // A portrait scroll offset can put the clocks and stream off screen after rotation.
+  const sideways = useMedia('(orientation: landscape) and (min-width: 500px) and (max-width: 1024px) and (max-height: 540px)');
+  const layout = view === 'live' && sideways ? 'landscape' : 'default';
   useLayoutEffect(() => {
     window.scrollTo(0, view === 'live' ? 0 : (places.current[view] ?? 0));
     const remember = () => {
@@ -115,5 +109,5 @@ export const useScrollPerView = (view: string): void => {
     };
     window.addEventListener('scroll', remember, { passive: true });
     return () => window.removeEventListener('scroll', remember);
-  }, [view]);
+  }, [view, layout]);
 };
