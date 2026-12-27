@@ -244,7 +244,10 @@ const newWorld = () => ({
       await page.waitForFunction(() => {
         const board = document.querySelector('.board-wrap cg-board').getBoundingClientRect();
         const frame = document.querySelector('.board-wrap').getBoundingClientRect();
-        return !scrollY && Math.abs(board.width - frame.width) < 8;
+        const strip = document.querySelector('.strip-track').getBoundingClientRect();
+        const move = document.querySelector('.strip-track .move.active').getBoundingClientRect();
+        return !scrollY && Math.abs(board.width - frame.width) < 8 &&
+          move.left >= strip.left - 1 && move.right <= strip.right + 1;
       }, null, { timeout: 3000 });
       check(`board, clocks, video and move controls fit sideways at ${width} × ${height}`, await page.evaluate(() => {
         const bounds = selector => document.querySelector(selector).getBoundingClientRect();

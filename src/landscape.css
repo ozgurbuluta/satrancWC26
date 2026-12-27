@@ -100,7 +100,7 @@
   @container player (max-width: 295px) {
     .event .player-bar .avatar { display: none; }
   }
-  .board-col .move-strip { order: 3; flex-wrap: nowrap; }
+  .board-col .move-strip { order: 3; flex-wrap: nowrap; container: moves / inline-size; }
   .move-strip .go-live, .move-strip .live-state {
     min-width: 0;
     max-width: 34%;
@@ -111,6 +111,18 @@
     flex: 0 1 auto;
   }
   .move-strip .go-live { flex-basis: 34%; }
+  @container moves (max-width: 310px) {
+    .move-strip > .nav-btn { width: 38px; }
+    .move-strip-moves .nav-btn { width: 34px; }
+    .strip-track { padding-inline: 2px; }
+    .strip-track .move { padding-inline: 4px; }
+    .move-strip .live-state, .move-strip .go-live {
+      max-width: 70px;
+      font-size: 10.5px;
+      padding-inline: 3px;
+      gap: 4px;
+    }
+  }
   .board-actions, .share-slot, .board-col .banner, .board-col > .catchup { order: 4; }
   .app:has(.board-row) .quickbar { order: 5; border-radius: var(--radius); }
   .app:has(.board-row) .stream-top { order: 6; }

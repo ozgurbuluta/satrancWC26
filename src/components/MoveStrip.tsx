@@ -58,15 +58,18 @@ export function MoveStrip({ game, shown, line, ownMoves, backLabel, atNewest, fl
   const cursor = line ? `own:${line.cursor}:${line.moves.length}` : `game:${shown}:${revealed}`;
   useEffect(() => {
     const box = track.current;
-    const el = active.current;
     if (!box) return;
-    if (!el) {
-      box.scrollLeft = 0;
-      return;
-    }
-    const target = el.offsetLeft - box.clientWidth / 2 + el.offsetWidth / 2;
-    box.scrollLeft = Math.max(0, target);
-  }, [cursor]);
+    const centre = () => {
+      const el = active.current;
+      box.scrollLeft = el ? el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2 : 0;
+    };
+    centre();
+    // Turning a phone changes the space between the arrows without changing the selected move.
+    if (typeof ResizeObserver === 'undefined') return;
+    const resize = new ResizeObserver(centre);
+    resize.observe(box);
+    return () => resize.disconnect();
+  }, [cursor, lang, notation]);
 
   const whiteStarts = game.initialFen.split(' ')[1] !== 'b';
   const firstMoveNo = Number(game.initialFen.split(' ')[5]) || 1;
