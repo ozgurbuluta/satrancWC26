@@ -1,10 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { boardsFrom, roundsOf, sectionsOf, type Board, type EventRound } from '../src/lib/event';
 import { istanbulDay, programme } from '../src/lib/programme';
 import { ROSTER } from '../src/lib/players';
 import { gameRating, roundScores } from '../src/lib/roundScores';
 import { standings, type Published } from '../src/lib/standings';
 import fixtures from './fixtures/rounds.json';
+
+// The test suite defaults to the two-player match. These fixtures are the Istanbul event.
+vi.mock('../src/config', async read => {
+  const config = await read<typeof import('../src/config')>();
+  return { ...config, TOUR_ID: config.EVENT_TOUR_ID, IS_MATCH: false };
+});
 
 const sections = sectionsOf(fixtures.tours2026);
 const [open, women] = sections;
@@ -108,6 +114,7 @@ describe('opponent ratings', () => {
     const missing = { ...player, rating: undefined };
     const roster = ROSTER.find(p => p.id === magnus.fideId)!;
     expect(gameRating(missing, open)).toBe(roster.rapid);
+    expect(gameRating(missing, women)).toBeUndefined();
     expect(gameRating(missing, { ...open, phase: 'blitz' })).toBe(roster.blitz);
     expect(gameRating(missing, { ...open, phase: 'final' })).toBe(roster.blitz);
     expect(gameRating(missing, { ...open, phase: 'other' })).toBeUndefined();
