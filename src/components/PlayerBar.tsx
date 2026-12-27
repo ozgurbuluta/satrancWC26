@@ -1,4 +1,3 @@
-import { createElement } from 'react';
 import { useNow, useT } from '../hooks';
 import { lowClock } from '../lib/clock';
 import { displayName, fedFlag, formatClock, PIECE_ROLES } from '../lib/format';
@@ -6,6 +5,13 @@ import type { GameData, PlayerInfo } from '../lib/pgn';
 import { clocksAt, useStore } from '../store';
 import { IS_MATCH, KNOWN_PLAYERS } from '../config';
 import { BoardPlayer } from './PlayerLink';
+
+// Chessground styles native <piece> elements. As in MiniBoard, the markup only
+// contains our own constants. No player, game or feed text goes into the HTML.
+const icons = new Map(Object.entries(PIECE_ROLES).map(([key, role]) => [key, {
+  white: `<piece class="${role} white"></piece>`,
+  black: `<piece class="${role} black"></piece>`,
+}]));
 
 interface Props {
   game: GameData;
@@ -20,6 +26,7 @@ interface Props {
 
 export function PlayerBar({ game, color, player, shown, atLiveEdge, captured, lead }: Props) {
   const t = useT();
+  const taken = color === 'white' ? 'black' : 'white';
   const resultVisible = useStore(s => s.resultVisible);
   const delaySec = useStore(s => s.settings.delaySec);
   const fedFromFeed = useStore(s => (player.fideId ? s.feds[player.fideId] : undefined));
@@ -56,12 +63,7 @@ export function PlayerBar({ game, color, player, shown, atLiveEdge, captured, le
           </> : <BoardPlayer gameId={game.id} side={color} fallback={displayName(player)} rating={player.rating} />}
         </div>
         <div className="captured" aria-hidden="true">
-          {/* Use the same SVG pieces as the board. Some phones replace a text pawn with a colour emoji. */}
-          <span className="pieces cg-wrap">
-            {captured.map((role, i) => createElement('piece', {
-              key: i, className: PIECE_ROLES[role] + (color === 'white' ? ' black' : ' white'),
-            }))}
-          </span>
+          <span className="pieces cg-wrap" dangerouslySetInnerHTML={{ __html: captured.map(r => icons.get(r)?.[taken]).join('') }} />
           {lead > 0 && <span className="lead">+{lead}</span>}
         </div>
       </div>

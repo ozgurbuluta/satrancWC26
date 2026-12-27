@@ -543,6 +543,7 @@ cg-board square.check {
 }
 
 .captured {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -560,6 +561,11 @@ cg-board square.check {
   grid-auto-columns: minmax(0, 1fr);
   min-width: 0;
   padding-right: var(--overlap);
+}
+
+/* Leave more of each silhouette visible on crowded endgame rows. */
+.captured .pieces:has(piece:nth-child(9)) {
+  --size: clamp(16px, 12cqw, 22px);
 }
 
 .captured .pieces:empty {
