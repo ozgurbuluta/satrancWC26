@@ -4,7 +4,7 @@ import { showResults, showRound, shownRound, useEvent, type EventState } from '.
 import { MAX_FAVOURITES, useFavourites } from '../favourites';
 import { useNow, useT } from '../hooks';
 import type { Strings } from '../i18n';
-import { roundsOf, stateOf, type EventRound, type Section } from '../lib/event';
+import { currentRound, roundsOf, stateOf, type EventRound, type Section } from '../lib/event';
 import { displayName, fedFlag, formatPoints } from '../lib/format';
 import { ROSTER, searchPlayers, type Player } from '../lib/players';
 import { istanbulDay, type Slot } from '../lib/programme';
@@ -15,7 +15,7 @@ import { standings, type Entry, type Published } from '../lib/standings';
 import { isHeldBack, useStore } from '../store';
 import { Star } from './BoardCard';
 import { goTo, SearchField } from './EventViews';
-import { roundName, sectionName, SectionPicker } from './SectionPicker';
+import { boardName, pairingName, roundName, sectionName, SectionPicker } from './SectionPicker';
 
 const istanbul = TOUR_ID === EVENT_TOUR_ID;
 const nameOf = (p: Player) => displayName({ name: p.name, fideId: p.id });
@@ -180,7 +180,13 @@ function RecordView({ entry, section, rounds, shield, waiting, published, profil
           const g = games.find(x => x.round.n === round.n);
           const ready = round.parts.every(p => boards[p.roundId]);
           const at = startOf(round);
-          const first = <span className="record-when"><b>{roundName(section, round, t)}</b>{at && <small>{day.format(at)}</small>}</span>;
+          const first = (
+            <span className="record-when">
+              <b>{roundName(section, round, t)}</b>
+              {g && <span className="record-board">{boardName(g.board, t)}</span>}
+              {at && <small>{day.format(at)}</small>}
+            </span>
+          );
           if (!g) return (
             <div key={round.n} className="record-row idle">
               {first}<span>{!ready && (round.finished || round.ongoing) ? t.loading : round.finished || round.ongoing ? t.unreported : t.awaitDraw}</span>
@@ -198,12 +204,12 @@ function RecordView({ entry, section, rounds, shield, waiting, published, profil
                 if (profile) closeProfile();
                 goTo(board, trustedId(player) ? player.id : undefined);
               }}
-              aria-label={[roundName(section, round, t), side === 'white' ? t.white : t.black, displayName(opponent), elo && 'Elo ' + elo, result, t.viewGames].filter(Boolean).join(', ')}>
+              aria-label={[roundName(section, round, t), boardName(board, t), side === 'white' ? t.white : t.black, displayName(opponent), elo && 'Elo ' + elo, result, t.viewGames].filter(Boolean).join(', ')}>
               {first}
               <span className="opponent">
                 <b>{displayName(opponent)}</b>
                 {elo && <span className="inline-elo">Elo {elo}</span>}
-                <small><i className={'dot ' + side} />{side === 'white' ? t.white : t.black} · {t.boardNo.replace('{n}', String(board.no))}{profile?.gameId === board.id ? ' · ' + t.shownGame : ''}</small>
+                <small><i className={'dot ' + side} />{side === 'white' ? t.white : t.black}{profile?.gameId === board.id ? ' · ' + t.shownGame : ''}</small>
               </span>
               <span className="record-elo">{elo ?? '–'}</span>
               <span className={'game-outcome ' + (points === 1 ? 'won' : points === 0 ? 'lost' : points === 0.5 ? 'drawn' : !held && stateOf(board) === 'live' ? 'live-dot' : '')}>{result} <i aria-hidden="true">›</i></span>
@@ -261,6 +267,8 @@ function Competition({ section, profile }: { section: Section; profile?: Profile
     list.official ? t.standingsInfo : ranking ? t.provisional : !list.played.length ? t.startList : t.broadcastTotals;
   const displayRound = published && t.officialAfter.replace('{n}', String(published.round));
   const selectedRound = list.played.at(-1);
+  // Official totals can lag behind the round already being played.
+  const seatedRound = currentRound(rounds, Date.now());
   const tableTitle = list.official && !hide ? displayRound : selectedRound && roundName(section, selectedRound, t);
 
   return (
@@ -303,6 +311,7 @@ function Competition({ section, profile }: { section: Section; profile?: Profile
               </div>
               {visible.map(e => {
                 const name = nameOf(e.player);
+                const seat = e.games.find(g => g.round.n === seatedRound?.n);
                 const played = e.win + e.draw + e.loss;
                 const record = !hide && !list.waiting && (!list.official || played === published?.round);
                 return (
@@ -316,7 +325,9 @@ function Competition({ section, profile }: { section: Section; profile?: Profile
                           {[e.player.title, e.player.fed].filter(Boolean).join(' ')}
                           {e.rating && <span className="mini-elo"> · {e.rating}</span>}
                           {e.active && !hide && <span className="live-dot">{t.liveShort}</span>}
-                        </small></span>
+                        </small>
+                        {seat && <span className="rank-seat">{pairingName(roundName(section, seat.round, t), seat.board, t)}</span>}
+                        </span>
                       </span>
                       <span className="rank-rating">{e.rating || '–'}</span>
                       <span className="record-numbers" aria-label={record ? [e.win + ' ' + t.winLabel, e.draw + ' ' + t.drawLabel, e.loss + ' ' + t.lossLabel].join(', ') : undefined}>

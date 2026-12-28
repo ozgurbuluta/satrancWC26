@@ -1,11 +1,11 @@
 import { eventTimeZone, useProgramme } from '../useProgramme';
-import { roundName, sectionName, SectionPicker } from './SectionPicker';
+import { pairingName, PairingLabel, roundName, sectionName, SectionPicker } from './SectionPicker';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_FAVOURITES, useFavourites } from '../favourites';
-import { currentRounds, boardsOf, isTurkish, seatOf, shownRound, showResults, turkishPlayers, useEvent, type CurrentRound, type Seat } from '../eventStore';
+import { currentRounds, boardsOf, isTurkish, seatOf, shownRound, showResults, showRound, turkishPlayers, useEvent, type CurrentRound, type Seat } from '../eventStore';
 import { useActiveInView, useIsMobile, useNow, useT } from '../hooks';
 import { track } from '../lib/analytics';
-import { pointsOf, sideOf, stateOf, type Board, type EventRound } from '../lib/event';
+import { pointsOf, roundsOf, sideOf, stateOf, type Board, type EventRound } from '../lib/event';
 import { displayName, fedFlag, formatEval, shortName } from '../lib/format';
 import { fold, ratingOf, ROSTER, searchPlayers, type Player } from '../lib/players';
 import { isHeldBack, useStore, type OpenedBy } from '../store';
@@ -57,13 +57,13 @@ export function SearchField({ value, onChange, where, found }: { value: string; 
   return (
     <div className="search">
       <label className="visually-hidden" htmlFor={id}>
-        {t.searchPlayer}
+        {where === 'games' ? t.searchPairings : t.searchPlayer}
       </label>
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
         <circle cx="10.500" cy="10.500" r="6.500" fill="none" stroke="currentColor" strokeWidth="2" />
         <path d="M15.500 15.500L20.500 20.500" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
-      <input id={id} type="search" value={value} placeholder={t.searchPlaceholder} autoComplete="off" autoCorrect="off" spellCheck={false} onChange={e => onChange(e.target.value)} />
+      <input id={id} type="search" value={value} placeholder={where === 'games' ? t.searchPairings : t.searchPlaceholder} autoComplete="off" autoCorrect="off" spellCheck={false} onChange={e => onChange(e.target.value)} />
       {value && (
         <button type="button" className="search-clear" aria-label={t.clearSearch} onClick={() => onChange('')}>
           ×
@@ -98,7 +98,10 @@ export function GamesView() {
   const scheduled = roundTime(round);
   const all = boardsOf(round, boards);
   const finished = all.some(b => isHeldBack(b.id, useStore.getState())) ? 0 : all.filter(b => stateOf(b) === 'over').length;
-  const list = all.filter(b => (!onlyLive || stateOf(b) === 'live') && (!query.trim() || hasPlayer(b, query)));
+  const table = /^(?:(?:board|masa|#)\s*)?(\d+)(?:\.?\s*masa)?$/i.exec(query.trim());
+  const list = all.filter(b => (!onlyLive || stateOf(b) === 'live') &&
+    (table ? b.no === Number(table[1]) : !query.trim() || hasPlayer(b, query)));
+  const label = roundName(section, round, t);
 
   return (
     <section className="list-view" aria-label={t.navGames}>
@@ -137,7 +140,7 @@ export function GamesView() {
           ))}
         </div>
         <h2 className="list-title">
-          {sectionName(section, t)} <span>{roundName(section, round, t)}</span>
+          {sectionName(section, t)} <span>{label}</span>
           {round.ongoing ? (
             <span className="live-dot">{t.roundLive}</span>
           ) : (
@@ -154,13 +157,13 @@ export function GamesView() {
         asList ? (
           <div className="board-list">
             {list.map(b => (
-              <BoardLine key={b.id} board={b} scores={scores} onOpen={goTo} />
+              <BoardLine key={b.id} board={b} round={label} scores={scores} onOpen={goTo} />
             ))}
           </div>
         ) : (
           <div className="board-grid">
             {list.map(b => (
-              <BoardCard key={b.id} board={b} scores={scores} onOpen={goTo} />
+              <BoardCard key={b.id} board={b} round={label} scores={scores} onOpen={goTo} />
             ))}
           </div>
         )
@@ -211,7 +214,7 @@ function PlayerGames({ followed }: { followed: Followed[] }) {
                     <FocusedCard
                       board={seat.board}
                       focus={player.id}
-                      note={roundName(seat.section, seat.round, t)}
+                      round={roundName(seat.section, seat.round, t)}
                       onOpen={goTo}
                     />
                     <button type="button" className="text-action history-action"
@@ -246,8 +249,9 @@ function PlayerRow({ player, seat, note }: { player: Player; seat?: Seat; note?:
       </button>
       {ratingOf(player) > 0 && <span className="rating">{ratingOf(player)}</span>}
       {seat ? (
-        <button type="button" className="btn small-btn" onClick={() => goTo(seat.board, player.id)} aria-label={t.openBoardOf.replace('{names}', name)}>
-          {t.boardNo.replace('{n}', String(seat.board.no))}
+        <button type="button" className="btn small-btn player-seat" onClick={() => goTo(seat.board, player.id)}
+          aria-label={`${t.openBoardOf.replace('{names}', name)}, ${pairingName(roundName(seat.section, seat.round, t), seat.board, t)}`}>
+          <PairingLabel round={roundName(seat.section, seat.round, t)} board={seat.board} />
         </button>
       ) : (
         note && <span className="muted small">{note}</span>
@@ -425,7 +429,7 @@ export function NoBoardYet() {
 
 const QUICK_MAX = 16;
 
-function QuickChip({ board, focus }: { board: Board; focus: string | undefined }) {
+function QuickChip({ board, round, focus }: { board: Board; round: string; focus: string | undefined }) {
   const t = useT();
   const open = useStore(s => s.gameId === board.id);
   const held = useStore(s => isHeldBack(board.id, s));
@@ -442,9 +446,10 @@ function QuickChip({ board, focus }: { board: Board; focus: string | undefined }
       type="button"
       className={`quick ${open ? 'active' : ''} ${held ? '' : state}`}
       aria-current={open ? 'true' : undefined}
-      aria-label={t.openBoardOf.replace('{names}', `${displayName(board[side])} – ${displayName(board[other])}`)}
+      aria-label={[t.openBoardOf.replace('{names}', `${displayName(board[side])} – ${displayName(board[other])}`), pairingName(round, board, t)].join(', ')}
       onClick={() => goTo(board, focus, 'quick')}
     >
+      <PairingLabel board={board} round={round} />
       <i className={`dot ${side}`} aria-hidden="true" />
       <span className="quick-names">
         <b>{shortName(board[side])}</b>
@@ -480,13 +485,13 @@ export function QuickBar() {
         const seat = seatOf(p.id, current, boards);
         if (!seat || seen.has(seat.board.id)) return [];
         seen.add(seat.board.id);
-        return [{ board: seat.board, focus: p.id as string | undefined }];
+        return [{ board: seat.board, focus: p.id, round: roundName(seat.section, seat.round, t) }];
       });
     if (stars.length) return of(stars).slice(0, QUICK_MAX);
     const turkish = of(turkishPlayers(extra));
-    const top = turkish.length ? turkish : current.slice(0, 1).flatMap(c => boardsOf(c.round, boards).map(board => ({ board, focus: board.white.fideId })));
+    const top = turkish.length ? turkish : current.slice(0, 1).flatMap(c => boardsOf(c.round, boards).map(board => ({ board, focus: board.white.fideId, round: roundName(c.section, c.round, t) })));
     return top.slice(0, QUICK_MAX);
-  }, [stars, extra, current, boards]);
+  }, [stars, extra, current, boards, t]);
   const ready = useEvent(s => s.ready);
   const openId = useStore(s => s.gameId);
   const row = useActiveInView<HTMLDivElement>(`${openId}:${chips.length}`);
@@ -508,20 +513,51 @@ export function QuickBar() {
   );
 }
 
+// A replay may be from another round or competition than either the live games or the picker.
+function useOpenPairing() {
+  const gameId = useStore(s => s.gameId);
+  const roundId = useStore(s => s.roundId);
+  const board = useEvent(s => roundId ? s.boards[roundId]?.find(b => b.id === gameId) : undefined);
+  const section = useEvent(s => board && s.sections.find(c => c.parts.some(p => p.tourId === board.tourId)));
+  const tours = useEvent(s => s.tours);
+  const round = useMemo(() => roundsOf(section, tours).find(r => r.parts.some(p => p.roundId === roundId)),
+    [section, tours, roundId]);
+  return board && section && round ? { board, section, round } : undefined;
+}
+
+/** A shortcut from the position being watched to that round's full pairing sheet. */
+export function BoardPairing() {
+  const t = useT();
+  const seat = useOpenPairing();
+  if (!seat) return null;
+  const { section, round, board } = seat;
+  const label = roundName(section, round, t);
+  const title = [sectionName(section, t), pairingName(label, board, t), t.roundPairings].join(', ');
+  return (
+    <button type="button" className="board-pairing" title={title} aria-label={title} onClick={() => showRound(section, round)}>
+      <PairingLabel round={label} board={board} />
+      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path d="m4 2 4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  );
+}
+
 /** Under the video while a list is open: the game on the board, and the way back to it. */
 export function OpenGame() {
   const t = useT();
-  const gameId = useStore(s => s.gameId);
-  const roundId = useStore(s => s.roundId);
   const setView = useStore(s => s.setView);
-  const board = useEvent(s => (roundId ? s.boards[roundId]?.find(b => b.id === gameId) : undefined));
-  if (!board) return null;
+  const seat = useOpenPairing();
+  if (!seat) return null;
+  const { board, section, round } = seat;
+  const label = roundName(section, round, t);
   return (
     <div className="open-game">
-      <FocusedCard board={board} focus={useEvent.getState().anchor} note={t.openGameHere} onOpen={() => setView('live')} />
+      <FocusedCard board={board} focus={useEvent.getState().anchor} round={label} onOpen={() => setView('live')} />
       <button type="button" className="btn" onClick={() => setView('live')}>
         <span className="open-names">
           {shortName(board.white)} – {shortName(board.black)}
+          <small>{pairingName(label, board, t)}</small>
         </span>{' '}
         {t.backToBoard}
       </button>

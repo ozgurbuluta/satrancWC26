@@ -76,13 +76,14 @@
     padding: var(--top) calc(var(--right) + var(--rail)) var(--bottom) var(--column);
   }
   .layout:has(.board-row), .board-col:has(.board-row) { display: contents; }
-  .board-col .board-row, .board-col .eval-strip {
+  .board-col .board-row, .board-col .board-meter {
     position: fixed;
     left: var(--left);
     width: var(--square);
   }
   .board-col .board-row { top: calc(var(--board-top) + 28px); height: var(--square); }
-  .board-col .eval-strip { top: var(--board-top); height: 22px; }
+  .board-col .board-meter { top: var(--board-top); }
+  .board-meter .eval-strip { height: 22px; }
   .eval-strip-text { line-height: 22px; }
   .board-col .player-bar { order: 2; min-width: 0; height: var(--bar); flex: none; }
   .board-col .player-bar:first-child { order: 0; }

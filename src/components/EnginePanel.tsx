@@ -245,13 +245,14 @@ export function EvalStrip({ evaluation }: { evaluation?: EvalResult }) {
   const pv = engineOn ? evaluation?.pvs[0] : undefined;
   const share = 50 + 50 * winningChances(pv);
   const text = !engineOn ? t.engineOff : pv ? `${formatEval(pv)}  ${verdictText(pv, t)}` : t.thinking;
+  const label = pv ? <>{formatEval(pv)}<span className="eval-verdict">  {verdictText(pv, t)}</span></> : text;
   return (
     <div className={`eval-strip ${pv ? '' : 'idle'}`} role="img" aria-label={text}>
       <span className="eval-strip-text on-black" aria-hidden="true">
-        {text}
+        {label}
       </span>
       <div className="eval-strip-white" style={{ width: `${share}%` }} aria-hidden="true">
-        <span className="eval-strip-text on-white">{text}</span>
+        <span className="eval-strip-text on-white">{label}</span>
       </div>
     </div>
   );

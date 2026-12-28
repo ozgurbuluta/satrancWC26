@@ -371,3 +371,81 @@ body:has(.player-dialog[open]) { overflow: hidden; }
   .profile-view .record-stats { justify-content: space-between; gap: 4px; font-size: 11px; }
   .profile-view .record-stats b { font-size: 15px; }
 }
+
+/* The pairing shares the evaluation row so the board keeps its full height. */
+.board-meter {
+  display: flex;
+  gap: 6px;
+  container: meter / inline-size;
+}
+.board-meter .eval-strip {
+  min-width: 0;
+  flex: 1;
+  container: evaluation / inline-size;
+}
+.board-pairing {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--ok-bg);
+  color: var(--accent-strong);
+  padding: 0 7px 0 10px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 61%;
+  min-width: 0;
+}
+.board-pairing::after { content: ''; position: absolute; inset: -4px 0; }
+.board-pairing:hover { background: var(--mint); }
+.board-pairing svg { flex: none; }
+.pairing-label {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.pairing-label > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pairing-label b { font-weight: 700; }
+.pairing-separator { margin-inline: 4px; }
+@container meter (max-width: 360px) {
+  .board-pairing { font-size: 11.5px; padding: 0 4px 0 7px; gap: 2px; }
+}
+@container meter (max-width: 275px) {
+  .board-pairing { font-size: 10.5px; padding: 0 5px; }
+  .board-pairing svg { display: none; }
+}
+@container evaluation (max-width: 170px) {
+  .eval-strip-text { left: 6px; font-size: 11px; }
+  .eval-verdict { display: none; }
+}
+@container evaluation (max-width: 105px) {
+  .eval-strip-text { left: 4px; font-size: 10px; }
+}
+
+/* Keep the clock, the score and both names on two lines in the switcher. */
+.quick .pairing-label, .line-no .pairing-label, .player-seat .pairing-label {
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 11px;
+  font-weight: 500;
+  gap: 1px;
+}
+.quick .pairing-label, .line-no .pairing-label { color: var(--muted); }
+.quick .pairing-label { padding-right: 8px; border-right: 1px solid var(--line); max-width: 84px; }
+.line-no .pairing-label { max-width: 100%; }
+:is(.quick, .line-no, .player-seat) .pairing-label > span:first-child { max-width: 100%; }
+:is(.quick, .line-no, .player-seat) .pairing-separator { display: none; }
+:is(.quick, .line-no) .pairing-label b, .card-meta .pairing-label b { color: var(--accent-strong); }
+.player-seat .pairing-label { max-width: 74px; align-items: center; }
+.open-names small { display: block; font-size: 11.5px; color: var(--accent-strong); }
+.record-board, .rank-seat { font-size: 12px; font-weight: 600; color: var(--accent-strong); font-variant-numeric: tabular-nums; }
+.card-meta { flex-wrap: wrap; gap: 3px 6px; }
+.card-meta .pairing-label { flex-wrap: wrap; }
+.card-meta .pairing-label > span:first-child { max-width: 100%; }
+.card-meta .star { flex: none; }

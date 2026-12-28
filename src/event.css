@@ -652,7 +652,7 @@
 .board-line {
   position: relative;
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 96px minmax(0, 1fr);
+  grid-template-columns: 61px minmax(0, 1fr) 96px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   min-height: 44px;
@@ -1023,7 +1023,7 @@
 
   /* Two rows per game, each player with their own clock or result beside the name. */
   .board-line {
-    grid-template-columns: 26px minmax(0, 1fr) auto;
+    grid-template-columns: 58px minmax(0, 1fr) auto;
     grid-template-areas: 'no white mid' 'no black mid';
     gap: 0 8px;
     padding: 6px 10px;

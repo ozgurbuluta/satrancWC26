@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PlayerBar } from '../src/components/PlayerBar';
 import { ProfileDialog, ScheduleView, StandingsView } from '../src/components/Tournament';
-import { GamesView } from '../src/components/EventViews';
+import { BoardPairing, GamesView, QuickBar, TurkishView } from '../src/components/EventViews';
 import { ViewNav } from '../src/components/Header';
 import { useEvent } from '../src/eventStore';
 import { useBoardStart } from '../src/useProgramme';
@@ -62,6 +62,56 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+it('keeps the original pairing on a replay and links to that round, even with a different competition selected', async () => {
+  const { boards } = useEvent.getState();
+  await act(async () => {
+    useEvent.setState({ sectionId: 'rapid-women', roundN: 2, boards: {
+      ...boards, ra: [{ ...boards.ra[0], no: 36 }], rb: [{ ...boards.rb[0], no: 114 }],
+    } });
+    useStore.setState({ view: 'live', roundId: 'ra', gameId: 'game-A' });
+    root.render(<><BoardPairing /><QuickBar /><TurkishView /></>);
+  });
+  const label = (selector: string) => host.querySelector(selector + ' .pairing-label')?.textContent;
+  expect(label('.board-pairing')).toBe('1. tur · 36. masa');
+  expect(label('.quick')).toBe('2. tur · 114. masa');
+  expect(label('.followed-game')).toBe('2. tur · 114. masa');
+  await click('.board-pairing');
+  expect(useStore.getState().view).toBe('games');
+  expect(useEvent.getState()).toMatchObject({ sectionId: 'rapid-open', roundN: 1 });
+  await act(async () => {
+    useStore.setState({ settings: { ...useStore.getState().settings, lang: 'en' } });
+    root.render(<Views />);
+  });
+  expect(label('.board-line')).toBe('Round 1 · Board 36');
+  await click('.line-side.black .player-link');
+  const history = [...host.querySelectorAll('dialog button.record-row')];
+  expect(history.map(row => row.querySelector('.record-board')?.textContent)).toEqual(['Board 114', 'Board 36']);
+  expect(history[0]?.getAttribute('aria-label')).toContain('Round 2, Board 114');
+});
+
+it('finds a table by number in either game layout without renumbering the results', async () => {
+  const { boards } = useEvent.getState();
+  await act(async () => {
+    useEvent.setState({ boards: { ...boards, rb: [...boards.rb, { ...boards.rb[0], id: 'another', no: 31 }] } });
+    useStore.setState({ view: 'games', settings: { ...useStore.getState().settings, gamesAsList: true } });
+  });
+  const input = host.querySelector<HTMLInputElement>('#games-search')!;
+  const search = (query: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, query);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await search('31');
+  expect(host.querySelectorAll('.board-line')).toHaveLength(1);
+  expect(host.querySelector('.line-no')?.textContent).toBe('2. tur · 31. masa');
+  await click('.layout-pick button:first-child');
+  await search('Masa 31');
+  expect(host.querySelector('.card-meta')?.textContent).toContain('2. tur · 31. masa');
+  await search('3');
+  expect(host.querySelector('.board-card')).toBeNull();
+  await search('Gürel');
+  expect(host.querySelectorAll('.board-card')).toHaveLength(2);
+});
+
 it('opens the correct round, then its results and the player’s original game, on mobile navigation', async () => {
   expect(host.querySelectorAll('.date-row button')).toHaveLength(5);
   await click('.date-row button:first-child');
@@ -72,6 +122,7 @@ it('opens the correct round, then its results and the player’s original game, 
   await click('.round-summary button');
   expect(host.querySelector('.rank-line b')?.textContent).toBe('Ediz Gürel');
   expect(host.querySelector('.rank-line strong')?.textContent).toBe('1');
+  expect(host.querySelector('.rank-line .rank-seat')?.textContent).toBe('2. tur · 1. masa');
   await click('.rank-switch button:last-child');
   expect(host.querySelector('.rank-line strong')?.textContent).toBe('1½');
   await click('button.rank-grid');

@@ -5,7 +5,7 @@ import { AlertToast } from './components/AlertToast';
 import { Board } from './components/Board';
 import { CatchUpBar } from './components/CatchUpBar';
 import { EngineCard, EvalStrip, WinChance } from './components/EnginePanel';
-import { FavouritesView, GamesView, NoBoardYet, OpenGame, QuickBar, TurkishView } from './components/EventViews';
+import { BoardPairing, FavouritesView, GamesView, NoBoardYet, OpenGame, QuickBar, TurkishView } from './components/EventViews';
 import { ProfileDialog, ScheduleView, StandingsView } from './components/Tournament';
 import { Header, ViewNav } from './components/Header';
 import { startEvent, useEvent } from './eventStore';
@@ -390,7 +390,10 @@ export default function App() {
             captured={material ? (top === 'white' ? material.capturedByWhite : material.capturedByBlack) : []}
             lead={material ? (top === 'white' ? material.diff : -material.diff) : 0}
           />
-          <EvalStrip evaluation={evaluation} />
+          <div className="board-meter">
+            <EvalStrip evaluation={evaluation} />
+            {!IS_MATCH && <BoardPairing />}
+          </div>
           <div className={`board-row ${inLine ? 'analysing' : ''}`}>
             <Board
               fen={fen}

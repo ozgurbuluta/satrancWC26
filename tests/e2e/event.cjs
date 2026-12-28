@@ -233,6 +233,9 @@ const newWorld = () => ({
     const portrait = { width: 390, height: 844 };
     const { ctx, page, video, errors } = await open({ viewport: portrait, phone: true, stars: [EDIZ] });
     await page.waitForSelector('.captured piece.pawn');
+    check('the board and favourite show the same round and table', await page.evaluate(() =>
+      ['.board-pairing', '.quick.active'].every(selector =>
+        document.querySelector(selector + ' .pairing-label')?.textContent === '1. tur · 4. masa')));
     check('captures use the same pawns as the board', await page.evaluate(() => ['black', 'white'].every(color => {
       const art = selector => getComputedStyle(document.querySelector(selector)).backgroundImage;
       const captured = art('.captured piece.pawn.' + color);
@@ -256,12 +259,17 @@ const newWorld = () => ({
         const fits = rect => rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
         return fits(board) && board.width === board.height && video.left > board.right &&
           Math.abs(video.width * 9 / 16 - video.height) < 1 && fits(video) &&
-          ['.eval-strip', '.player-white .clock', '.player-black .clock', '.move-strip', '.bottomnav'].every(s => fits(bounds(s))) &&
+          ['.eval-strip', '.board-pairing', '.player-white .clock', '.player-black .clock', '.move-strip', '.bottomnav'].every(s => fits(bounds(s))) &&
           document.documentElement.scrollWidth <= innerWidth;
       }));
     }
     await page.setViewportSize(portrait);
     await page.waitForFunction(() => document.querySelector('.board-wrap').getBoundingClientRect().top > 100);
+    await page.locator('.board-pairing').click();
+    await page.locator('#games-search').fill('4');
+    await page.waitForSelector('.board-line.open');
+    check('a tap takes you to the pairings and the board number finds the game',
+      await page.locator('.board-line').count() === 1 && await page.locator('.line-no').textContent() === '1. tur · 4. masa');
     check('turning the phone back keeps the same broadcast playing', video.loads === 1 && errors.length === 0, errors.join(' | '));
     await ctx.close();
   };

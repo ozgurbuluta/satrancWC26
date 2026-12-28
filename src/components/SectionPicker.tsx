@@ -1,5 +1,5 @@
 import type { Strings } from '../i18n';
-import type { EventRound, Section } from '../lib/event';
+import type { Board, EventRound, Section } from '../lib/event';
 import { useEvent } from '../eventStore';
 import { useT } from '../hooks';
 import { track } from '../lib/analytics';
@@ -7,6 +7,19 @@ import { track } from '../lib/analytics';
 export const phaseName = (s: Section, t: Strings): string => ({ rapid: t.phaseRapid, blitz: t.phaseBlitz, final: t.phaseFinal, other: s.name })[s.phase];
 export const sectionName = (s: Section, t: Strings): string => (s.phase === 'other' ? s.name : `${phaseName(s, t)} ${s.women ? t.sectionWomen : t.sectionOpen}`);
 export const roundName = (section: Section, r: EventRound, t: Strings): string => (section.phase === 'final' || !/^round\s*\d+$/i.test(r.name) ? r.name : t.roundNo.replace('{n}', String(r.n)));
+
+export const boardName = (board: Board, t: Strings) => t.boardNo.replace('{n}', String(board.no));
+export const pairingName = (round: string, board: Board, t: Strings) => `${round} · ${boardName(board, t)}`;
+
+/** Always carry the number from the complete broadcast round, even in a filtered list. */
+export function PairingLabel({ round, board }: { round: string; board: Board }) {
+  const t = useT();
+  return (
+    <span className="pairing-label">
+      <span>{round}</span><span className="pairing-separator"> · </span><b>{boardName(board, t)}</b>
+    </span>
+  );
+}
 
 export function SectionPicker({ section }: { section: Section }) {
   const t = useT();

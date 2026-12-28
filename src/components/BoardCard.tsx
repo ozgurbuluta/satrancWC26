@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { pairingName, PairingLabel } from './SectionPicker';
 import type { RoundScores } from '../lib/roundScores';
 import { PlayerLink, useBoardScores } from './PlayerLink';
 import { useFavourites } from '../favourites';
@@ -106,7 +107,7 @@ export const useBoardScore = (board: Board, held: boolean) => {
 interface CardProps {
   board: Board;
   focus?: string;
-  note?: string;
+  round: string;
   scores?: RoundScores;
   onOpen: (board: Board, focus?: string) => void;
 }
@@ -117,7 +118,7 @@ export function FocusedCard(props: CardProps) {
   return <BoardCard {...props} scores={scores} />;
 }
 
-export const BoardCard = memo(function BoardCard({ board, focus, note, scores, onOpen }: CardProps) {
+export const BoardCard = memo(function BoardCard({ board, focus, round, scores, onOpen }: CardProps) {
   const t = useT();
   const open = useStore(s => s.gameId === board.id);
   const held = useStore(s => isHeldBack(board.id, s));
@@ -129,9 +130,9 @@ export const BoardCard = memo(function BoardCard({ board, focus, note, scores, o
   const share = 50 + 50 * winningChances(score);
   return (
     <article className={`board-card ${open ? 'open' : ''} ${held ? 'held' : state}`}>
-      <button type="button" className="card-open" aria-label={t.openBoardOf.replace('{names}', names)} aria-current={open ? 'true' : undefined} onClick={() => onOpen(board, focus)} />
+      <button type="button" className="card-open" aria-label={`${t.openBoardOf.replace('{names}', names)}, ${pairingName(round, board, t)}`} aria-current={open ? 'true' : undefined} onClick={() => onOpen(board, focus)} />
       <div className="card-meta">
-        <span>{note ?? t.boardNo.replace('{n}', String(board.no))}</span>
+        <PairingLabel board={board} round={round} />
         {open ? (
           <b className="on-board">{t.onBoardNow}</b>
         ) : held ? (
@@ -159,7 +160,7 @@ export const BoardCard = memo(function BoardCard({ board, focus, note, scores, o
 });
 
 /** The same board as one line of a list, White on the left as in a pairing sheet. */
-export const BoardLine = memo(function BoardLine({ board, onOpen, scores }: { board: Board; scores?: RoundScores; onOpen: (board: Board) => void }) {
+export const BoardLine = memo(function BoardLine({ board, round, onOpen, scores }: CardProps) {
   const t = useT();
   const open = useStore(s => s.gameId === board.id);
   const held = useStore(s => isHeldBack(board.id, s));
@@ -178,8 +179,8 @@ export const BoardLine = memo(function BoardLine({ board, onOpen, scores }: { bo
   );
   return (
     <article className={`board-line ${open ? 'open' : ''} ${held ? 'held' : state}`}>
-      <button type="button" className="card-open" aria-label={t.openBoardOf.replace('{names}', names)} aria-current={open ? 'true' : undefined} onClick={() => onOpen(board)} />
-      <span className="line-no">{board.no}</span>
+      <button type="button" className="card-open" aria-label={`${t.openBoardOf.replace('{names}', names)}, ${pairingName(round, board, t)}`} aria-current={open ? 'true' : undefined} onClick={() => onOpen(board)} />
+      <span className="line-no"><PairingLabel round={round} board={board} /></span>
       {side('white')}
       <span className="line-mid">
         {held ? (
