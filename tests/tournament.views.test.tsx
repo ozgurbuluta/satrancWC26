@@ -46,7 +46,7 @@ beforeEach(async () => {
   document.body.appendChild(host);
   root = createRoot(host);
   const tour = { id: 'a', name: 'Rapid | Open', slug: 'rapid', url: '' };
-  useStore.setState({ view: 'schedule', gameId: undefined, paused: false, resultVisible: false, rounds: [], roundId: undefined, settings: { ...useStore.getState().settings, delaySec: 0, spoilerShield: false, lang: 'tr' } });
+  useStore.setState({ view: 'schedule', gameId: undefined, paused: false, resultVisible: false, rounds: [], roundId: undefined, settings: { ...useStore.getState().settings, delaySec: 0, spoilerShield: false, gamesAsList: null, lang: 'tr' } });
   useEvent.setState({ ready: true, profile: undefined, resultPlayer: undefined, sectionId: undefined, roundN: undefined,
     sections: sectionsOf([tour]), tours: { a: { tour, rounds: [first, second] } }, open,
     boards: {
@@ -87,6 +87,20 @@ it('keeps the original pairing on a replay and links to that round, even with a 
   const history = [...host.querySelectorAll('dialog button.record-row')];
   expect(history.map(row => row.querySelector('.record-board')?.textContent)).toEqual(['Board 114', 'Board 36']);
   expect(history[0]?.getAttribute('aria-label')).toContain('Round 2, Board 114');
+});
+
+it('never carries a previous board number over to a player with no pairing', async () => {
+  const { boards } = useEvent.getState();
+  await act(async () => {
+    useEvent.setState({ boards: { ...boards, rb: [] } });
+    useStore.setState({ view: 'standings', roundId: 'rb', gameId: 'game-A' });
+  });
+  expect(host.querySelector('.rank-seat')).toBeNull();
+  await click('button.rank-grid');
+  expect(host.querySelector('.record-row.idle .record-board')).toBeNull();
+  expect(host.querySelector('button.record-row .record-board')?.textContent).toBe('1. masa');
+  await act(async () => { root.render(<BoardPairing />); });
+  expect(host.querySelector('.board-pairing')).toBeNull();
 });
 
 it('finds a table by number in either game layout without renumbering the results', async () => {

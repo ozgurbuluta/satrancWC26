@@ -443,9 +443,11 @@ body:has(.player-dialog[open]) { overflow: hidden; }
 :is(.quick, .line-no, .player-seat) .pairing-separator { display: none; }
 :is(.quick, .line-no) .pairing-label b, .card-meta .pairing-label b { color: var(--accent-strong); }
 .player-seat .pairing-label { max-width: 74px; align-items: center; }
-.open-names small { display: block; font-size: 11.5px; color: var(--accent-strong); }
+.open-names small { display: block; white-space: normal; font-size: 11.5px; color: var(--accent-strong); }
 .record-board, .rank-seat { font-size: 12px; font-weight: 600; color: var(--accent-strong); font-variant-numeric: tabular-nums; }
 .card-meta { flex-wrap: wrap; gap: 3px 6px; }
 .card-meta .pairing-label { flex-wrap: wrap; }
 .card-meta .pairing-label > span:first-child { max-width: 100%; }
-.card-meta .star { flex: none; }
+.card-meta:has(.star) { min-height: 42px; }
+.card-meta:has(.star) .pairing-label { flex-basis: 100%; }
+.card-meta .star { flex: none; margin-right: 0; }

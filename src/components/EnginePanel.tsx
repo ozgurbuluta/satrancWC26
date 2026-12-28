@@ -244,10 +244,11 @@ export function EvalStrip({ evaluation }: { evaluation?: EvalResult }) {
   const engineOn = useStore(s => s.settings.engine);
   const pv = engineOn ? evaluation?.pvs[0] : undefined;
   const share = 50 + 50 * winningChances(pv);
-  const text = !engineOn ? t.engineOff : pv ? `${formatEval(pv)}  ${verdictText(pv, t)}` : t.thinking;
-  const label = pv ? <>{formatEval(pv)}<span className="eval-verdict">  {verdictText(pv, t)}</span></> : text;
+  const score = pv ? formatEval(pv) : engineOn ? t.thinking : t.engineOff;
+  const verdict = pv ? '  ' + verdictText(pv, t) : '';
+  const label = <>{score}<span className="eval-verdict">{verdict}</span></>;
   return (
-    <div className={`eval-strip ${pv ? '' : 'idle'}`} role="img" aria-label={text}>
+    <div className={`eval-strip ${pv ? '' : 'idle'}`} role="img" aria-label={score + verdict}>
       <span className="eval-strip-text on-black" aria-hidden="true">
         {label}
       </span>

@@ -559,7 +559,7 @@ export function OpenGame() {
           {shortName(board.white)} – {shortName(board.black)}
           <small>{pairingName(label, board, t)}</small>
         </span>{' '}
-        {t.backToBoard}
+        <span className="open-back">{t.backToBoard}</span>
       </button>
     </div>
   );

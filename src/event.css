@@ -958,7 +958,15 @@
     white-space: nowrap;
   }
 
+  .open-game .open-back {
+    flex: none;
+    max-width: 38%;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
   .open-game .open-names {
+    text-align: left;
     display: block;
     min-width: 0;
     overflow: hidden;
